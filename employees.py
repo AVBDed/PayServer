@@ -52,7 +52,18 @@ class employees:
 
         return cur.fetchall()
 
-    def SetLastConnectDate(self, name):
+    def SetLastConnectDate(self, id, client_id):
         _con_pay_server = forconnect.FirebirdConnection().get()
         cur = _con_pay_server.cursor()
-        cur.execute("", [name])
+        cur.execute("SELECT * FROM SET_LAST_CONNECT(?, ?)", [id, client_id])
+        r = cur.fetchall()
+        _con_pay_server.commit()
+        cur.close()
+
+    def SetLastDisconnectDate(self, id, client_id):
+        _con_pay_server = forconnect.FirebirdConnection().get()
+        cur = _con_pay_server.cursor()
+        cur.execute("SELECT * FROM SET_LAST_DISCONNECT(?, ?)", [id, client_id])
+        r = cur.fetchall()
+        _con_pay_server.commit()
+        cur.close()
