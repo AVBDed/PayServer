@@ -32,7 +32,11 @@ class employees:
         return hashed.decode('utf-8')
 
     def verify_password(self, plain_password: str, stored_hash: str) -> bool:
-        return bcrypt.checkpw(plain_password.encode('utf-8'), stored_hash.encode('utf-8'))
+        if not stored_hash:
+            b = False
+        else:
+            b = bcrypt.checkpw(plain_password.encode('utf-8'), stored_hash.encode('utf-8'))
+        return b
 
     def GetIdEmployees(self, id):
         _con_pay_server = forconnect.FirebirdConnection().get()
