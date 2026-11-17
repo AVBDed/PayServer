@@ -10,31 +10,48 @@ os.environ['NICEGUI_STORAGE_PATH'] = str(storage_dir)
 
 from nicegui import app, ui
 
+_lstemployees = None
+
 @ui.page('/')
 def main():
-    _lst = employees.employees()
+    global _lstemployees
+    _lstemployees = employees.employees()
+    _lst = _lstemployees.getimployeelist()
 
-    usernames = [item[2] for item in _lst.getimployeelist()]
+    # usernames = [item[2] for item in _lst]
+    options_dict = {
+        t[0]: f"{t[0]}, {t[2]}"
+        for t in _lst
+    }
 
     last_value = app.storage.user.get(STORAGE_KEY)    
-    if last_value not in usernames:
+    if last_value not in options_dict:
         last_value = None
 
     ui.select(
-        options=usernames,
+        options=options_dict,
         value=last_value,
         label='Пользователь',
-        on_change=lambda e: enter_selection(e.value),
+        on_change=enter_selection,
     )
 
     ui.input(label='Пароль:', placeholder='введите пароль', password=True)
     result = ui.label()
 
-def enter_selection(value):
-    if value is None:
+def enter_selection(e):
+    selected_key = e.value
+    _lst = _lstemployees.getimployeelist()
+
+    selected_tuple = next((t for t in _lst if t[0] == selected_key), None)
+    first, third = selected_tuple[0], selected_tuple[2]
+
+    # print(f"id: {first}, пользователь: {third}")
+    if e.value is None:
         app.storage.user.pop(STORAGE_KEY, None)
         return
-    app.storage.user[STORAGE_KEY] = value
-    ui.notify(f'Пользователь: {value}')
+    app.storage.user[STORAGE_KEY] = e.value
+    ui.notify(f"id: {first}, пользователь: {third}")
 
 ui.run(storage_secret='selected-user-payserver')
+
+# требуется отладка !!!
