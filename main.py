@@ -1,31 +1,40 @@
-from nicegui import app, ui
 import employees
+import os
+from pathlib import Path
 
-STORAGE_KEY = 'global_last_selected_id_user_payserver'
+STORAGE_KEY = 'last_selected_user_payserver'
+
+storage_dir = Path.home() / '.my_payserver_data'
+storage_dir.mkdir(parents=True, exist_ok=True)
+os.environ['NICEGUI_STORAGE_PATH'] = str(storage_dir)
+
+from nicegui import app, ui
 
 @ui.page('/')
-def main2():
-    # 1. При запуске чтение последнего глобального сохранённого значения
-    last_value = app.storage.general.get(STORAGE_KEY, 'A')
+def main():
+    _lst = employees.employees()
 
-    # 2. Создание выпадающего списка и устанавка начального значения
+    usernames = [item[2] for item in _lst.getimployeelist()]
+
+    last_value = app.storage.user.get(STORAGE_KEY)    
+    if last_value not in usernames:
+        last_value = None
+
     ui.select(
-        options=['A', 'B', 'C'],
+        options=usernames,
         value=last_value,
         label='Пользователь',
-        on_change=lambda e: save_selection(e.value)
+        on_change=lambda e: enter_selection(e.value),
     )
-
-    employees.LoadEmployees(ui.dropdown_button('укажите пользователя', auto_close=True))
-        # ui.item('Элемент 1', on_click=lambda: ui.notify('Пользователь 1'))
-        # ui.item('Элемент 2', on_click=lambda: ui.notify('Пользователь 2'))
 
     ui.input(label='Пароль:', placeholder='введите пароль', password=True)
     result = ui.label()
 
-def save_selection(value):
-    # 3. При изменении записывается в глобальное хранилище
-    app.storage.general[STORAGE_KEY] = value
+def enter_selection(value):
+    if value is None:
+        app.storage.user.pop(STORAGE_KEY, None)
+        return
+    app.storage.user[STORAGE_KEY] = value
     ui.notify(f'Пользователь: {value}')
 
-ui.run()
+ui.run(storage_secret='selected-user-payserver')
