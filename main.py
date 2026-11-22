@@ -10,8 +10,10 @@ storage_dir.mkdir(parents=True, exist_ok=True)
 os.environ['NICEGUI_STORAGE_PATH'] = str(storage_dir)
 
 from nicegui import app, ui, Client
+import autorization
+import common_page
 
-_employees_lst = None
+# import module_dialog
 
 def get_client_ip(client: Client) -> str:
     """Возвращает реальный IP клиента, учитывая возможный обратный прокси."""
@@ -30,9 +32,8 @@ def get_client_ip(client: Client) -> str:
 
 @ui.page('/')
 def main(client: Client):
-    global _employees_lst
-    _employees_lst = employees.employees()
-    _lst = _employees_lst.getimployeelist()
+    employees_lst = employees.employees()
+    _lst = employees_lst.getimployeelist()
 
     options_dict = {
         t[0]: f"{t[2]}"
@@ -60,23 +61,12 @@ def main(client: Client):
 def login_action(user_select, pswd_entred, client_ip: str):
     selected_key = user_select.value
 
-    _lst = _employees_lst.getimployeelist()
-
-    selected_tuple = next((t for t in _lst if t[0] == selected_key), None)
-
-    employee_id, pswd_db, fullname = selected_tuple[0], selected_tuple[1], selected_tuple[2]
-
-    if selected_tuple is None:
-        ui.notify('Пользователь не найден', type='negative')
-        return
+    employees_lst = employees.employees()
+    b = autorization.autorization_action(employees_lst, selected_key, pswd_entred, client_ip)
     
-    app.storage.user[STORAGE_KEY] = selected_key
-
-    if _employees_lst.verify_password(pswd_entred.value, pswd_db):
-        _employees_lst.SetLastConnectDate(employee_id, client_ip)
-        ui.notify(f"Авторизация успешна: id: {employee_id}, пользователь: {fullname} (IP: {client_ip})")
-    else:
-        ui.notify(f"Пароль не верен!")
+    if b:
+        app.storage.user[STORAGE_KEY] = selected_key
+        ui.navigate.to('/main_page')
 
 def enter_selection(e, client_ip: str):
     selected_key = e.value

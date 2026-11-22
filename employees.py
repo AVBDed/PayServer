@@ -8,8 +8,20 @@ fullname_pos = 2
 
 class employees:
 
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
     def __init__(self):
-        self._imployeelist = None
+        if not self._initialized:
+            self._imployeelist = None
+            self.autorized_user = None
+
+        self._initialized = True
 
     def LoadEmployees(self):
         _con_pay_server = forconnect.FirebirdConnection().get()
@@ -19,6 +31,13 @@ class employees:
             cur.execute("SELECT id, pswd, fullname FROM employees where status_id=1 order by fullname")
 
             self._imployeelist = cur.fetchall()
+
+
+    def set_autorized_user(self, user_id):
+        self.autorized_user = user_id
+
+    def get_autorized_user(self) -> int:
+        return self.autorized_user
 
     def getimployeelist(self):
         if self._imployeelist == None:
