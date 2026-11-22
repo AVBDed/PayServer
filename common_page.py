@@ -25,26 +25,26 @@ def main_page():
                     try:
                         with conn.cursor() as cur:
                             cur.execute(
-                                "SELECT EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, "
-                                "AMOUNT_REMAINING, AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM "
-                                "FROM GET_COMMON_INFO(?)", [user_id]
+                                "SELECT  EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT,"
+                                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_REMAINING"
+                                "    FROM GET_COMMON_INFO(?)", [user_id]
                             )
                             raw_rows = cur.fetchall()
                     except Exception as e:
                         ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
                         raw_rows = []
 
-                    col_labels = ['Сотрудник', 'Офис', '% перечислений', 'Расчетка',
-                                  'Итого к возмещению', 'АВИТО', 'Фотограф', 'Баннер']
+                    col_labels = ['Сотрудник', 'Офис', '% перечислений', 'Выдано',
+                                  'АВИТО', 'Фотограф', 'Баннер', 'Итого к возмещению']
                     col_names  = ['employee_name', 'office_name', 'percent_pay', 'issued_amount',
-                                  'amount_remaining', 'avito_sum', 'photographer_sum', 'banner_sum']
+                                  'avito_sum', 'photographer_sum', 'banner_sum', 'amount_remaining']
 
                     try:
                         with conn.cursor() as cur:
                             cur.execute(
                                 "SELECT EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, "
-                                "AMOUNT_REMAINING, AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM "
-                                "FROM GET_COMMON_INFO(?)", [user_id]
+                                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_REMAINING "
+                                "    FROM GET_COMMON_INFO(?)", [user_id]
                             )
                             raw = cur.fetchone()   # одна строка
                     except Exception as e:
@@ -62,9 +62,33 @@ def main_page():
                     if raw is not None:
                         for name, label in zip(col_names, col_labels):
                             idx = col_names.index(name)
-                            rows.append({'label': label, 'value': raw[idx]})
+                            if label=='Сотрудник':
+                                row_class = 'bg-grey-8  '      # серый
+                            elif label in ('Расчетка', 'АВИТО', 'Фотограф', 'Баннер'):
+                                row_class = 'bg-red-2'         # красный
+                            elif label in ('Итого к возмещению'):
+                                row_class = 'bg-green-3'       # зеленый
+                            else:
+                                row_class = ''
 
-                    ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom')
+                            rows.append({
+                                'label': label,
+                                'value': raw[idx],
+                                'row_class': row_class,
+                            })
+
+                    table = ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom table-header-class=hidden')
+
+                    table.add_slot('body-cell-label', '''
+                        <q-td :props="props" :class="props.row.row_class">
+                            {{ props.value }}
+                        </q-td>
+                    ''')
+                    table.add_slot('body-cell-value', '''
+                        <q-td :props="props" :class="props.row.row_class">
+                            {{ props.value }}
+                        </q-td>
+                    ''')
 
                 with ui.tab_panel(tarifs):
                     ui.label('Тарифы').classes('text-h4')
