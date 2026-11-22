@@ -3,10 +3,6 @@ from nicegui import ui, app
 import forconnect
 import employees
 
-def build_rows(cursor):
-    field_names = [d[0].lower() for d in cursor.description]  # имена полей из описания
-    return [dict(zip(field_names, row)) for row in cursor.fetchall()]
-
 @ui.page('/main_page')
 def main_page():
     # pictures_dir = Path(__file__).parent / 'pictures'
@@ -26,38 +22,49 @@ def main_page():
         with splitter.after:
             with ui.tab_panels(tabs, value=common).props('vertical').classes('w-full h-full'):
                 with ui.tab_panel(common):
-                    ui.label('Общая информация').classes('text-h4')
+                    try:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                "SELECT EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, "
+                                "AMOUNT_REMAINING, AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM "
+                                "FROM GET_COMMON_INFO(?)", [user_id]
+                            )
+                            raw_rows = cur.fetchall()
+                    except Exception as e:
+                        ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
+                        raw_rows = []
+
+                    col_labels = ['Сотрудник', 'Офис', '% перечислений', 'Расчетка',
+                                  'Итого к возмещению', 'АВИТО', 'Фотограф', 'Баннер']
+                    col_names  = ['employee_name', 'office_name', 'percent_pay', 'issued_amount',
+                                  'amount_remaining', 'avito_sum', 'photographer_sum', 'banner_sum']
+
+                    try:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                "SELECT EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, "
+                                "AMOUNT_REMAINING, AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM "
+                                "FROM GET_COMMON_INFO(?)", [user_id]
+                            )
+                            raw = cur.fetchone()   # одна строка
+                    except Exception as e:
+                        ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
+                        raw = None
 
                     columns = [
-                        {'name': 'employee_name',    'label': 'Сотрудник',           'field': 'employee_name',
-                         'align': 'left',  'style': 'width: 180px', 'headerStyle':   'width: 180px'},
-                        {'name': 'office_name',      'label': 'Офис',                  'field': 'office_name',
-                         'align': 'left',  'style': 'width: 160px', 'headerStyle':     'width: 160px'},
-                        {'name': 'percent_pay',      'label': '% перечислений',        'field': 'percent_pay',
-                         'align': 'right', 'style': 'width: 100px', 'headerStyle':     'width: 100px'},
-                        {'name': 'issued_amount',    'label': 'Расчетка',              'field': 'issued_amount',
-                         'align': 'right', 'style': 'width: 120px', 'headerStyle':     'width: 120px'},
-                        {'name': 'amount_remaining', 'label': 'Итого к возмещению',    'field': 'amount_remaining',
-                         'align': 'right', 'style': 'width: 120px', 'headerStyle':     'width: 120px'},
-                        {'name': 'avito_sum',        'label': 'АВИТО',                 'field': 'avito_sum',
-                         'align': 'right', 'style': 'width: 120px', 'headerStyle':     'width: 120px'},
-                        {'name': 'photographer_sum', 'label': 'Фотограф',              'field': 'photographer_sum',
-                         'align': 'right', 'style': 'width: 120px', 'headerStyle':     'width: 120px'},
-                        {'name': 'banner_sum',       'label': 'Баннер',                'field': 'banner_sum',
-                         'align': 'right', 'style': 'width: 120px', 'headerStyle':     'width: 120px'},
+                        {'name': 'label', 'label': 'Показатель', 'field': 'label',
+                        'align': 'left',  'style': 'width: 220px', 'headerStyle': 'width: 220px'},
+                        {'name': 'value', 'label': 'Значение',   'field': 'value',
+                        'align': 'right', 'style': 'width: 200px', 'headerStyle': 'width: 200px'},
                     ]
-                    
-                    cur = conn.cursor()
-                    cur.execute("SELECT\
-                                    EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, AMOUNT_REMAINING,\
-                                    AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM\
-                                    FROM GET_COMMON_INFO(?)", [user_id])
 
-                    col_names = [c['name'] for c in columns]
-                    rows = [dict(zip(col_names, r)) for r in cur.fetchall()]
+                    rows = []
+                    if raw is not None:
+                        for name, label in zip(col_names, col_labels):
+                            idx = col_names.index(name)
+                            rows.append({'label': label, 'value': raw[idx]})
 
-                    ui.table(columns=columns, rows=rows, row_key='employee_name').classes('w-full').props('table-header-class=hidden')
-                    cur.close()
+                    ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom')
 
                 with ui.tab_panel(tarifs):
                     ui.label('Тарифы').classes('text-h4')
