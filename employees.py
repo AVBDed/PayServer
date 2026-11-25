@@ -32,19 +32,6 @@ class employees:
 
             self._imployeelist = cur.fetchall()
 
-
-    def set_autorized_user(self, user_id):
-        self.autorized_user = user_id
-
-    def get_autorized_user(self) -> int:
-        return self.autorized_user
-
-    def getimployeelist(self):
-        if self._imployeelist == None:
-            self.LoadEmployees()
-
-        return self._imployeelist
-    
     def hash_password(self, plain_password: str) -> str:
         salt = bcrypt.gensalt()
         hashed = bcrypt.hashpw(plain_password.encode('utf-8'), salt)
@@ -57,6 +44,26 @@ class employees:
             b = bcrypt.checkpw(plain_password.encode('utf-8'), stored_hash.encode('utf-8'))
         return b
 
+    def set_autorized_user(self, user_id):
+        self.autorized_user = user_id
+
+    def get_autorized_user(self) -> int:
+        return self.autorized_user
+
+    def save_pwds_autorized_user(self, new_pwsd):
+        if self.autorized_user!=None:
+            conn = forconnect.FirebirdConnection().get()
+            cur = conn.cursor()
+            cur.execute('UPDATE EMPLOYEES SET PSWD=? WHERE id=?', [self.hash_password(new_pwsd), self.autorized_user])
+            conn.commit()
+            cur.close()
+
+    def getimployeelist(self):
+        if self._imployeelist == None:
+            self.LoadEmployees()
+
+        return self._imployeelist
+    
     def GetIdEmployees(self, id):
         _con_pay_server = forconnect.FirebirdConnection().get()
 
