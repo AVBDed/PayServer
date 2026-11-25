@@ -2,6 +2,7 @@ from nicegui import ui, app
 import forconnect
 import employees
 import dialog_ch_pwd
+import rates_page
 
 def common_info(user_id, conn):
     try:
@@ -93,9 +94,8 @@ def main_page():
                 with ui.tab_panel(common):
                     common_info(user_id, conn)
                 with ui.tab_panel(tarifs):
-                    show_rates_page()
                     ui.label('Тарифы').classes('text-h4')
-                    ui.label('Информация о тарифах')
+                    rates_page.rate_panel().show_rate_panel(conn)
                 with ui.tab_panel(balance):
                     ui.label('Расчетка').classes('text-h4')
                     ui.label('Расчетные документы')
