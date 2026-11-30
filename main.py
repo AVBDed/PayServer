@@ -75,4 +75,4 @@ def enter_selection(e, client_ip: str):
         return
     app.storage.user[STORAGE_KEY] = selected_key
 
-ui.run(storage_secret='selected-user-payserver')
+ui.run(storage_secret='selected-user-payserver', port=7680)

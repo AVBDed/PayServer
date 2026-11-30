@@ -1,6 +1,7 @@
 from nicegui import ui
 import datetime
 from decimal import Decimal
+import dialog_edit_rates
 
 class rate_panel:
 
@@ -20,7 +21,7 @@ class rate_panel:
 
         self._initialized = True
 
-    def refresh(self, msg = 'notice'):
+    def refresh(self, msg='notice'):
         try:
             new_rows = self.load_rows(only_actual=self.state['only_actual'])
             self.table.rows[:] = new_rows
@@ -28,6 +29,10 @@ class rate_panel:
 
             if msg=='show_notice':
                 ui.notify('Данные обновлены', type='positive')
+
+            if msg=='delete_notice':
+                ui.notify('Данные удалены', type='positive')
+
         except Exception as e:
             ui.notify(f'Ошибка обновления: {e}', type='negative')
 
@@ -43,7 +48,7 @@ class rate_panel:
         cur = self.connection.cursor()
         try:
             cur.execute("""
-                SELECT ID, DATA_OF, RATE_MEAN, RATE_SORT, RATE_SUM, STATUS_RATE, STATUS_ID, COMMENT
+                SELECT ID, DATA_OF, RATES_ID, RATE_MEAN, RATE_SORT_ID, RATE_SORT, RATE_SUM, STATUS_RATE, STATUS_ID, COMMENT
                 FROM GET_DATA_RATES(?)
             """, [int(only_actual)])
             field_names = [d[0].upper() for d in cur.description]
@@ -71,6 +76,47 @@ class rate_panel:
             cur.close()
         return rows
 
+    def on_edit_row(self, e):
+        """Обработчик кнопки «Редактировать» на строке."""
+        try:
+            row_id = e.args
+            if isinstance(row_id, (list, tuple)):
+                row_id = row_id[0]
+
+            def _after_edit(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
+
+            dialog_edit_rates.edit_insert_rate(
+                self.connection, row_id, on_close=_after_edit
+            )
+        except Exception as ex:
+            ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
+
+    def _delete_row(self, row_id):
+        cur = self.connection.cursor()
+        cur.execute("delete from rates where id=?", [row_id])
+        self.connection.commit()
+        self.refresh('delete_notice')
+
+    def on_delete_row(self, e):
+        """Обработчик кнопки «Удалить» на строке."""
+        row_id = e.args
+        with self.table:            
+            with ui.dialog() as dialog, ui.card():
+                ui.label('Удалить запись?').classes('text-h6')
+                ui.label(f'ID: {row_id}').classes('text-caption text-grey')
+                with ui.row().classes('w-full justify-end'):
+                    ui.button('Отмена', on_click=dialog.close).props('flat')
+                    ui.button(
+                        'Удалить', color='negative',
+                        on_click=lambda: (dialog.close(), self._delete_row(row_id)),
+                    )
+        dialog.open()
+
     def on_refresh_clicked(self):
         """Кнопка «Обновить»: просто перечитываем данные."""
         self.refresh(msg='show_notice')
@@ -80,8 +126,6 @@ class rate_panel:
     
         @ui.refreshable
         def build_panel():
-            # CSS можно вынести наружу, но внутри refreshable он добавляется
-            # один раз на страницу благодаря shared=True — дублирования не будет
             ui.add_head_html('''
             <style>
             .my-sticky-table {
@@ -113,6 +157,7 @@ class rate_panel:
             ''', shared=True)
 
             columns = [
+                {'name': 'actions',     'label': '',                                     'align': 'center',                   'style': 'width: 80px'},
                 {'name': 'DATA_OF',     'label': 'Дата',         'field': 'DATA_OF',     'align': 'center', 'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
                 {'name': 'RATE_MEAN',   'label': 'Тариф',        'field': 'RATE_MEAN',   'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'RATE_SORT',   'label': 'Наименование', 'field': 'RATE_SORT',   'align': 'left',   'sortable': True, 'style': 'width: 17%', 'headerStyle': 'width: 17%'},
@@ -125,7 +170,6 @@ class rate_panel:
                 .classes('my-sticky-table w-full') \
                 .props('separator=cell')
 
-            # ИЗМЕНЕНО: initial_only_actual вычисляется при каждой перерисовке
             initial_only_actual = 'true' if self.state['only_actual'] else 'false'
 
             self.table.add_slot('top', f'''
@@ -147,20 +191,27 @@ class rate_panel:
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
                     <q-td v-for="col in props.cols" :key="col.name" :props="props">
-                        {{ col.value }}
+                        <template v-if="col.name === 'actions'">
+                            <q-btn flat dense round icon="edit" color="primary"
+                                @click.stop="$parent.$emit('edit_row', props.row.ID)" />
+                            <q-btn flat dense round icon="delete" color="negative"
+                                @click.stop="$parent.$emit('delete_row', props.row.ID)" />
+                        </template>
+                        <template v-else>
+                            {{ col.value }}
+                        </template>
                     </q-td>
                 </q-tr>
             ''')
 
-            # ИЗМЕНЕНО: подписки — обработчики-методы, а не лямбды,
-            # чтобы избежать замыканий на устаревшие объекты
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
 
-            # Первичная/повторная загрузка данных (без уведомления)
+            self.table.on('edit_row', self.on_edit_row)
+            self.table.on('delete_row', self.on_delete_row)
+
             self.refresh(msg='no_notice')
 
-        # ИЗМЕНЕНО: сохраняем ссылку на refreshable и строим панель первый раз
         self._panel_refreshable = build_panel
         build_panel()
 
