@@ -51,7 +51,7 @@ def main(client: Client):
             options=options_dict,
             value=last_value,
             label='Пользователь',
-            on_change=lambda e: enter_selection(e, client_ip),
+            on_change=lambda e: enter_selection(e),
         )
 
         pswd_entred = ui.input(label='Пароль:', placeholder='введите пароль', password=True)
@@ -68,11 +68,11 @@ def login_action(user_select, pswd_entred, client_ip: str):
         app.storage.user[STORAGE_KEY] = selected_key
         ui.navigate.to('/main_page')
 
-def enter_selection(e, client_ip: str):
+def enter_selection(e):
     selected_key = e.value
     if selected_key is None:
         app.storage.user.pop(STORAGE_KEY, None)
         return
     app.storage.user[STORAGE_KEY] = selected_key
 
-ui.run(storage_secret='selected-user-payserver', port=7680)
+ui.run(storage_secret='selected-user-payserver', port=58154) # , port=7681

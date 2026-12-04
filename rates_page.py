@@ -2,6 +2,7 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import dialog_edit_rates
+import employees
 
 class rate_panel:
 
@@ -98,7 +99,7 @@ class rate_panel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        cur.execute("select rescode from DELETE_rate(?, ?)", [row_id, employees.employees().get_autorized_user()])
         self.connection.commit()
         self.refresh('delete_notice')
 

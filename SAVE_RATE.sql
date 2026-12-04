@@ -1,24 +1,20 @@
 SET TERM ^ ;
 
-CREATE OR ALTER PROCEDURE SAVE_RATE(
-    AID            D_INTEGER,
-    ADATA_RATE     D_DATE,
-    ARATES_ID      D_INTEGER,
-    ARATES_SORT_ID  D_INTEGER,
-    ARATE_SUM      D_NUMERIC,
-    ACOMMENT       D_VARCHAR80,
-    SAVE_AS_NEW    D_INTEGER    -- 1 - сохранять как новый, 0 - существующий
-)
-RETURNS(
-    RES_CODE D_INTEGER,  -- 0 - успешно
-                         -- 1 - ошибка, попытка записать под существующим ID другой тариф
-    MSG      D_VARCHAR150 -- сообщение об ошибке
-
-)
-AS
-DECLARE VARIABLE ID_FOUNDED D_INTEGER;
-DECLARE VARIABLE NEW_ID D_INTEGER;
---DECLARE VARIABLE ERROR_MSG D_VARCHAR80;
+create procedure SAVE_RATE (
+    AID D_INTEGER,
+    ADATA_RATE D_DATE,
+    ARATES_ID D_INTEGER,
+    ARATES_SORT_ID D_INTEGER,
+    ARATE_SUM D_NUMERIC,
+    ACOMMENT D_VARCHAR80,
+    SAVE_AS_NEW D_INTEGER,
+    AAUTOR D_INTEGER)
+returns (
+    RES_CODE D_INTEGER,
+    MSG D_VARCHAR150)
+as
+declare variable ID_FOUNDED D_INTEGER;
+declare variable NEW_ID D_INTEGER;
 BEGIN
     RES_CODE = 0;
     MSG = '';
@@ -48,18 +44,25 @@ BEGIN
         VALUES (:NEW_ID, :ARATES_ID, :ARATES_SORT_ID, :ADATA_RATE, :ARATE_SUM, :ACOMMENT);
     END
     ELSE
-    UPDATE RATES
-        SET
-            CREATEDATE    = :ADATA_RATE,
-            RATES_ID      = :ARATES_ID,
-            RATES_SORT_ID = :ARATES_SORT_ID,
-            AMOUNT        = :ARATE_SUM,
-            COMMENT       = :ACOMMENT
-        WHERE ID = :AID;
+    BEGIN
+
+        INSERT INTO LOG_RATES (ID, CREATEDATE, RATES_ID, RATES_SORT_ID, AMOUNT, COMMENT, AUTOR, ACTION_ID)
+        SELECT ID, CREATEDATE, RATES_ID, RATES_SORT_ID, AMOUNT, COMMENT, :AAUTOR, 2
+            FROM RATES
+            WHERE ID = :AID;
+
+        UPDATE RATES
+            SET
+                CREATEDATE    = :ADATA_RATE,
+                RATES_ID      = :ARATES_ID,
+                RATES_SORT_ID = :ARATES_SORT_ID,
+                AMOUNT        = :ARATE_SUM,
+                COMMENT       = :ACOMMENT
+            WHERE ID = :AID;
+    END
 
     SUSPEND;
-END
-^
+END^
 
 SET TERM ; ^
 
@@ -68,6 +71,7 @@ SET TERM ; ^
 GRANT SELECT,INSERT,UPDATE ON RATES TO PROCEDURE SAVE_RATE;
 GRANT SELECT ON DICT_RATES TO PROCEDURE SAVE_RATE;
 GRANT SELECT ON DICT_RATE_SORT TO PROCEDURE SAVE_RATE;
+GRANT INSERT ON LOG_RATES TO PROCEDURE SAVE_RATE;
 
 /* Существующие привилегии на эту процедуру */
 

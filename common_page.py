@@ -3,6 +3,7 @@ import forconnect
 import employees
 import dialog_ch_pwd
 import rates_page
+import avito_page
 
 def common_info(user_id, conn):
     try:
@@ -100,8 +101,8 @@ def main_page():
                     ui.label('Расчетка').classes('text-h4')
                     ui.label('Расчетные документы')
                 with ui.tab_panel(avito):
-                    ui.label('АВИТО').classes('text-h4')
-                    ui.label('Информация из АВИТО')
+                    ui.label('Авито').classes('text-h4')
+                    avito_page.avito_panel().show_avito_panel(conn)
                 with ui.tab_panel(photo):
                     ui.label('Фотограф').classes('text-h4')
                     ui.label('Информация, фотограф')
