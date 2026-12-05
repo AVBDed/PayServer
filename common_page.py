@@ -4,6 +4,8 @@ import employees
 import dialog_ch_pwd
 import rates_page
 import avito_page
+import banner_page
+import photoservice_page
 
 def common_info(user_id, conn):
     try:
@@ -90,6 +92,8 @@ def main_page():
                 avito = ui.tab('АВИТО', icon='shopping_cart')
                 photo = ui.tab('Фотограф', icon='photo')
                 banner = ui.tab('Баннер', icon='campaign')
+                deposit = ui.tab('Задаток', icon='payments')
+                deals = ui.tab('Сделки', icon='diversity_3')
         with splitter.after:
             with ui.tab_panels(tabs, value=common).props('vertical').classes('w-full h-full'):
                 with ui.tab_panel(common):
@@ -99,13 +103,19 @@ def main_page():
                     rates_page.rate_panel().show_rate_panel(conn)
                 with ui.tab_panel(balance):
                     ui.label('Расчетка').classes('text-h4')
-                    ui.label('Расчетные документы')
+                    ui.label('Расчетные документы') # !!!!!
                 with ui.tab_panel(avito):
                     ui.label('Авито').classes('text-h4')
                     avito_page.avito_panel().show_avito_panel(conn)
                 with ui.tab_panel(photo):
                     ui.label('Фотограф').classes('text-h4')
-                    ui.label('Информация, фотограф')
+                    photoservice_page.photoservice_panel().show_photoservice_panel(conn)
                 with ui.tab_panel(banner):
                     ui.label('Баннер').classes('text-h4')
-                    ui.label('Информация, баннер')
+                    banner_page.banner_panel().show_banner_panel(conn)
+                with ui.tab_panel(deposit):
+                    ui.label('Задаток').classes('text-h4')
+                    ui.label('Информация, задаток') # !!!!!
+                with ui.tab_panel(deals):
+                    ui.label('Сделки').classes('text-h4')
+                    ui.label('Информация, Сделки') # !!!!!

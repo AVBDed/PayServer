@@ -1,6 +1,7 @@
 import employees
 import os
 from pathlib import Path
+import pathlib
 
 
 STORAGE_KEY = 'last_selected_user_payserver'
@@ -75,4 +76,6 @@ def enter_selection(e):
         return
     app.storage.user[STORAGE_KEY] = selected_key
 
-ui.run(storage_secret='selected-user-payserver', port=58154) # , port=7681
+iconpath = Path(__file__).parent / 'trends.png'
+
+ui.run(storage_secret='selected-user-payserver', port=58154, favicon=str(iconpath))
