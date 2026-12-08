@@ -1,6 +1,7 @@
 from nicegui import ui
 import datetime
 from decimal import Decimal
+import control_transform
 
 
 # ---------------------------------------------------------------------------
@@ -28,7 +29,7 @@ def edit_insert_rate(connection, row_id, on_close=None):
         ui.notify(f'Некорректный ID записи: {row_id!r}', type='negative')
         return
 
-    data = _load_rate_by_id(connection, row_id)
+    data = _load_data_by_id(connection, row_id)
     if data is None:
         ui.notify(f'Запись с ID {row_id} не найдена', type='negative')
         return
@@ -43,7 +44,7 @@ def edit_insert_rate(connection, row_id, on_close=None):
 # Чтение данных
 # ---------------------------------------------------------------------------
 
-def _load_rate_by_id(connection, row_id):
+def _load_data_by_id(connection, row_id):
     """Читает одну запись по ID."""
     cur = connection.cursor()
     try:
@@ -76,55 +77,6 @@ def _load_dict(connection, table_name):
     finally:
         cur.close()
 
-def _to_date(value):
-    """Приводит значение из БД к datetime.date."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    return None
-
-def _to_decimal_str(value):
-    """Decimal/число -> строка с двумя знаками (для поля ввода)."""
-    if value is None:
-        return ''
-    if isinstance(value, Decimal):
-        return f'{value:.2f}'
-    try:
-        return f'{Decimal(str(value)):.2f}'
-    except Exception:
-        return str(value)
-
-def _is_decimal(value):
-    """Проверка числа (пустая строка допустима)."""
-    if value is None or str(value).strip() == '':
-        return True
-    s = str(value).replace(',', '.').strip()
-    try:
-        Decimal(s)
-        return True
-    except Exception:
-        return False
-
-def _to_decimal_or_none(value):
-    if value is None or str(value).strip() == '':
-        return None
-    s = str(value).replace(',', '.').strip()
-    try:
-        return Decimal(s)
-    except Exception:
-        return None
-
-def _parse_date(value):
-    """Парсит дату из строки дд.мм.гггг."""
-    if not value:
-        return None
-    s = str(value).strip()
-    try:
-        return datetime.datetime.strptime(s, '%d.%m.%Y').date()
-    except ValueError:
-        return None
-
 # ---------------------------------------------------------------------------
 # Диалог
 # ---------------------------------------------------------------------------
@@ -133,8 +85,8 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
     rates_options = {r[0]: r[1] for r in rates_dict}
     rate_sort_options = {r[0]: r[1] for r in rate_sort_dict}
 
-    initial_date = _to_date(data.get('DATA_OF'))
-    initial_rate_sum = _to_decimal_str(data.get('RATE_SUM'))
+    initial_date = control_transform.to_date(data.get('DATA_OF'))
+    initial_rate_sum = control_transform.to_decimal_str(data.get('RATE_SUM'))
 
     with ui.dialog() as dialog, ui.card().classes('w-[600px]'):
         state = {'closed': False}
@@ -181,7 +133,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 ui.label('Сумма').classes('w-32 text-caption text-grey-8')
                 rate_sum_input = ui.input(
                     value=initial_rate_sum,
-                    validation={'Некорректное число': lambda v: _is_decimal(v)},
+                    validation={'Некорректное число': lambda v: control_transform.is_decimal(v)},
                 ).classes('flex-1')
 
             with ui.row().classes('w-full items-start'):
@@ -231,12 +183,12 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
     finish(result): result = 'saved' | 'created'.
     При ошибке finish НЕ вызывается — диалог остаётся открытым.
     """
-    date_val = _parse_date(values['DATA_OF'])
+    date_val = control_transform.parse_date(values['DATA_OF'])
     if date_val is None:
         ui.notify('Некорректная дата (ожидается дд.мм.гггг)', type='negative')
         return
 
-    rate_sum = _to_decimal_or_none(values['RATE_SUM'])
+    rate_sum = control_transform.to_decimal_or_none(values['RATE_SUM'])
 
     if values['RATES_ID'] is None:
         ui.notify('Не выбран тариф (RATES)', type='negative')

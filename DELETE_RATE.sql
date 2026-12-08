@@ -1,13 +1,11 @@
 SET TERM ^ ;
 
-CREATE OR ALTER PROCEDURE DELETE_RATE(
+create procedure DELETE_RATE (
     AID D_INTEGER,
-    AAUTOR D_INTEGER
-)
-RETURNS(
-    rescode D_INTEGER
-)
-AS
+    AAUTOR D_INTEGER)
+returns (
+    RESCODE D_INTEGER)
+as
 BEGIN
     rescode = 0;
 

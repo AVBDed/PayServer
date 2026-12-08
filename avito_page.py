@@ -2,7 +2,7 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import employees
-# import dialog_edit_rates
+import dialog_avito_page
 
 class avito_panel:
 
@@ -18,6 +18,7 @@ class avito_panel:
         if not self._initialized:
             self.connection = None
             self._panel_refreshable = None
+            self._add_btn = None
 
         self._initialized = True
 
@@ -27,11 +28,14 @@ class avito_panel:
             self.table.rows[:] = new_rows
             self.table.update()
 
-            if msg=='show_notice':
+            if msg == 'show_notice':
                 ui.notify('Данные обновлены', type='positive')
 
-            if msg=='delete_notice':
+            if msg == 'delete_notice':
                 ui.notify('Данные удалены', type='positive')
+
+            if msg == 'no_notice':
+                pass  # тихое обновление без уведомления
 
         except Exception as e:
             ui.notify(f'Ошибка обновления: {e}', type='negative')
@@ -48,8 +52,8 @@ class avito_panel:
         try:
             cur.execute("""
                 SELECT
-                    ID, DATA_OF, NUM_OBJECT, SORT_A_SERVICE, ADDRESS, NUMOFDAYS, AMOUNT,
-                    STATUS_ID, STATUS_PAY, PAY_AFTER_DATE, COMMENT
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, NUM_OBJECT, SORT_A_SERVICE, ADDRESS,
+                    NUMOFDAYS, AMOUNT, STATUS_ID, STATUS_PAY, PAY_AFTER_DATE, COMMENT
                 FROM GET_DATA_AVITO(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -79,6 +83,21 @@ class avito_panel:
             cur.close()
         return rows
 
+    def on_add_row(self, e=None):
+        try:
+            def _after_create(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
+
+            dialog_avito_page.edit_insert_avito(
+                self.connection, -1, on_close=_after_create
+            )
+        except Exception as ex:
+            ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
+
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
         try:
@@ -86,16 +105,16 @@ class avito_panel:
             if isinstance(row_id, (list, tuple)):
                 row_id = row_id[0]
 
-            # def _after_edit(result):
-            #     if result in ('saved', 'created'):
-            #         if self._panel_refreshable is not None:
-            #             self._panel_refreshable.refresh()
-            #         else:
-            #             self.refresh(msg='no_notice')
+            def _after_edit(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
 
-            # dialog_edit_rates.edit_insert_rate(
-            #     self.connection, row_id, on_close=_after_edit
-            # )
+            dialog_avito_page.edit_insert_avito(
+                self.connection, row_id, on_close=_after_edit
+            )
         except Exception as ex:
             ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
 
@@ -162,32 +181,45 @@ class avito_panel:
             </style>
             ''', shared=True)
 
+            with ui.row().classes('w-full items-center justify-between q-pa-sm'):
+                ui.label('Данные по Авито').classes('text-h6')
+                with ui.row().classes('items-center q-gutter-md'):
+                    self._add_btn = ui.button(
+                        'Добавить', icon='add', color='positive',
+                        on_click=self.on_add_row,
+                    )
+                    ui.button(
+                        'Обновить', icon='refresh', color='primary',
+                        on_click=self.on_refresh_clicked,
+                    )
+
             columns = [
                 {'name': 'actions',       'label': '',                                         'align': 'center',                   'style': 'width: 80px'},
                 {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
+                {'name': 'EMPLOYEE_NAME', 'label': 'Эсперт',         'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 13%', 'headerStyle': 'width: 13%'},
                 {'name': 'NUM_OBJECT',    'label': 'Объкт №',        'field': 'NUM_OBJECT',    'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
                 {'name': 'SORT_A_SERVICE','label': 'Вид',            'field': 'SORT_A_SERVICE','align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 20%', 'headerStyle': 'width: 20%'},
+                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 15%', 'headerStyle': 'width: 15%'},
                 {'name': 'NUMOFDAYS',     'label': 'Срок размещения','field': 'NUMOFDAYS',     'align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 17%', 'headerStyle': 'width: 17%'},
+                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
                 .classes('my-sticky-table w-full') \
-                .props('separator=cell')
+                .props('separator=cell no-data-label="Нет данных"')
 
-            self.table.add_slot('top', f'''
-                <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
-                    <div class="text-h6">Данные по Авито</div>
-                    <div class="row items-center q-gutter-md">
-                        <q-btn color="primary" icon="refresh" label="Обновить"
-                            @click="() => $parent.$emit('refresh_request')" />
-                    </div>
-                </div>
-            ''')
+            # self.table.add_slot('top', f'''
+            #     <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
+            #         <div class="text-h6">Данные по Авито</div>
+            #         <div class="row items-center q-gutter-md">
+            #             <q-btn color="primary" icon="refresh" label="Обновить"
+            #                 @click="() => $parent.$emit('refresh_request')" />
+            #         </div>
+            #     </div>
+            # ''')
 
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
@@ -210,6 +242,8 @@ class avito_panel:
 
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
+
+            self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')
 

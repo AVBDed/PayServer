@@ -2,7 +2,7 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import employees
-# import dialog_edit_rates
+# import dialog_photoservice_page
 
 class photoservice_panel:
 
@@ -18,6 +18,7 @@ class photoservice_panel:
         if not self._initialized:
             self.connection = None
             self._panel_refreshable = None
+            self._add_btn = None
 
         self._initialized = True
 
@@ -32,6 +33,9 @@ class photoservice_panel:
 
             if msg=='delete_notice':
                 ui.notify('Данные удалены', type='positive')
+
+            if msg == 'no_notice':
+                pass
 
         except Exception as e:
             ui.notify(f'Ошибка обновления: {e}', type='negative')
@@ -48,7 +52,8 @@ class photoservice_panel:
         try:
             cur.execute("""
                 SELECT
-                    ID, DATA_OF, SORT_SERVICE, ADDRESS, AMOUNT, STATUS_ID, STATUS_PAY, COMMENT
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, SORT_SERVICE, ADDRESS, AMOUNT,
+                    STATUS_ID, STATUS_PAY, COMMENT
                 FROM GET_DATA_PHOTOSERVICE(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -58,7 +63,7 @@ class photoservice_panel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
-                for num_field in ('RATE_MEAN', 'RATE_SUM'):
+                for num_field in ('AMOUNT'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
@@ -78,6 +83,22 @@ class photoservice_panel:
             cur.close()
         return rows
 
+    def on_add_row(self, e=None):
+            try:
+                def _after_create(result):
+                    if result in ('saved', 'created'):
+                        if self._panel_refreshable is not None:
+                            self._panel_refreshable.refresh()
+                        else:
+                            self.refresh(msg='no_notice')
+
+                # >>> ДОБАВЛЕНО: вызов диалога Фотосервиса для создания новой записи (row_id = -1)
+                # dialog_photoservice_page.edit_insert_photoservice(
+                #     self.connection, -1, on_close=_after_create
+                # )
+            except Exception as ex:
+                ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
+
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
         try:
@@ -85,14 +106,7 @@ class photoservice_panel:
             if isinstance(row_id, (list, tuple)):
                 row_id = row_id[0]
 
-            # def _after_edit(result):
-            #     if result in ('saved', 'created'):
-            #         if self._panel_refreshable is not None:
-            #             self._panel_refreshable.refresh()
-            #         else:
-            #             self.refresh(msg='no_notice')
-
-            # dialog_edit_rates.edit_insert_rate(
+            # dialog_photoservice_page.edit_insert_photoservice(
             #     self.connection, row_id, on_close=_after_edit
             # )
         except Exception as ex:
@@ -100,7 +114,14 @@ class photoservice_panel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        try:
+            cur.execute(
+                "select rescode from DELETE_PHOTOSERVICE(?, ?)",
+                [row_id, employees.employees().get_autorized_user()]
+            )
+            cur.fetchone()
+        finally:
+            cur.close()
         self.connection.commit()
         self.refresh('delete_notice')
 
@@ -161,30 +182,43 @@ class photoservice_panel:
             </style>
             ''', shared=True)
 
+            with ui.row().classes('w-full items-center justify-between q-pa-sm'):
+                ui.label('Данные по Фотосервису').classes('text-h6')
+                with ui.row().classes('items-center q-gutter-md'):
+                    self._add_btn = ui.button(
+                        'Добавить', icon='add', color='positive',
+                        on_click=self.on_add_row,
+                    )
+                    ui.button(
+                        'Обновить', icon='refresh', color='primary',
+                        on_click=self.on_refresh_clicked,
+                    )
+
             columns = [
                 {'name': 'actions',       'label': '',                                         'align': 'center',                   'style': 'width: 80px'},
                 {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'SORT_SERVICE',  'label': 'Вид',            'field': 'SORT_SERVICE',  'align': 'left',   'sortable': True, 'style': 'width: 12%', 'headerStyle': 'width: 12%'},
-                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 22%', 'headerStyle': 'width: 22%'},
+                {'name': 'EMPLOYEE_NAME', 'label': 'Эксперт',        'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 12%', 'headerStyle': 'width: 12%'},
+                {'name': 'SORT_SERVICE',  'label': 'Вид',            'field': 'SORT_SERVICE',  'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 16%', 'headerStyle': 'width: 16%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 35%', 'headerStyle': 'width: 35%'},
+                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 21%', 'headerStyle': 'width: 21%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
                 .classes('my-sticky-table w-full') \
-                .props('separator=cell')
+                .props('separator=cell no-data-label="Нет данных"')
 
-            self.table.add_slot('top', f'''
-                <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
-                    <div class="text-h6">Данные по Авито</div>
-                    <div class="row items-center q-gutter-md">
-                        <q-btn color="primary" icon="refresh" label="Обновить"
-                            @click="() => $parent.$emit('refresh_request')" />
-                    </div>
-                </div>
-            ''')
+            # self.table.add_slot('top', f'''
+            #     <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
+            #         <div class="text-h6">Данные по Авито</div>
+            #         <div class="row items-center q-gutter-md">
+            #             <q-btn color="primary" icon="refresh" label="Обновить"
+            #                 @click="() => $parent.$emit('refresh_request')" />
+            #         </div>
+            #     </div>
+            # ''')
 
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
@@ -207,6 +241,8 @@ class photoservice_panel:
 
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
+
+            self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')
 

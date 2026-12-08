@@ -100,6 +100,8 @@ class rate_panel:
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
         cur.execute("select rescode from DELETE_rate(?, ?)", [row_id, employees.employees().get_autorized_user()])
+        record = cur.fetchone()
+        cur.close()
         self.connection.commit()
         self.refresh('delete_notice')
 

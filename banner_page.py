@@ -2,7 +2,8 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import employees
-# import dialog_edit_rates
+import dialog_banner_page
+
 
 class banner_panel:
 
@@ -18,6 +19,7 @@ class banner_panel:
         if not self._initialized:
             self.connection = None
             self._panel_refreshable = None
+            self._add_btn = None
 
         self._initialized = True
 
@@ -27,10 +29,13 @@ class banner_panel:
             self.table.rows[:] = new_rows
             self.table.update()
 
-            if msg=='show_notice':
+            # if self._add_btn is not None:
+            #     self._add_btn.visible = not new_rows
+
+            if msg == 'show_notice':
                 ui.notify('Данные обновлены', type='positive')
 
-            if msg=='delete_notice':
+            if msg == 'delete_notice':
                 ui.notify('Данные удалены', type='positive')
 
         except Exception as e:
@@ -48,8 +53,9 @@ class banner_panel:
         try:
             cur.execute("""
                 SELECT
-                    ID, DATA_OF, ADDRESS, AMOUNT, STATUS_ID, STATUS_PAY, COMMENT
-                FROM GET_DATA_BANNER(?)
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, ADDRESS, AMOUNT,
+                    STATUS_ID, STATUS_PAY, PAY_AFTER_DATE, COMMENT
+                    FROM GET_DATA_BANNER(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
 
@@ -58,7 +64,7 @@ class banner_panel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
-                for num_field in ('RATE_MEAN', 'RATE_SUM'):
+                for num_field in ('AMOUNT'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
@@ -78,6 +84,21 @@ class banner_panel:
             cur.close()
         return rows
 
+    def on_add_row(self, e=None):
+        try:
+            def _after_create(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
+
+            dialog_banner_page.edit_insert_banner(
+                self.connection, -1, on_close=_after_create
+            )
+        except Exception as ex:
+            ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
+
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
         try:
@@ -85,22 +106,27 @@ class banner_panel:
             if isinstance(row_id, (list, tuple)):
                 row_id = row_id[0]
 
-            # def _after_edit(result):
-            #     if result in ('saved', 'created'):
-            #         if self._panel_refreshable is not None:
-            #             self._panel_refreshable.refresh()
-            #         else:
-            #             self.refresh(msg='no_notice')
+            def _after_edit(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
 
-            # dialog_edit_rates.edit_insert_rate(
-            #     self.connection, row_id, on_close=_after_edit
-            # )
+            dialog_banner_page.edit_insert_banner(
+                self.connection, row_id, on_close=_after_edit
+            )
         except Exception as ex:
             ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        cur.execute(
+            "select rescode from DELETE_BANNER(?, ?)",
+            [row_id, employees.employees().get_autorized_user()]
+        )
+        record = cur.fetchone()
+        cur.close()
         self.connection.commit()
         self.refresh('delete_notice')
 
@@ -161,29 +187,34 @@ class banner_panel:
             </style>
             ''', shared=True)
 
+            # --- Панель кнопок над таблицей ---
+            with ui.row().classes('w-full items-center justify-between q-pa-sm'):
+                ui.label('Данные по Авито').classes('text-h6')
+                with ui.row().classes('items-center q-gutter-md'):
+                    self._add_btn = ui.button(
+                        'Добавить', icon='add', color='positive',
+                        on_click=self.on_add_row,
+                    )
+                    # self._add_btn.visible = False   # скроем до первой загрузки
+                    ui.button(
+                        'Обновить', icon='refresh', color='primary',
+                        on_click=self.on_refresh_clicked,
+                    )
+
             columns = [
                 {'name': 'actions',       'label': '',                                         'align': 'center',                   'style': 'width: 80px'},
-                {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
+                {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
+                {'name': 'EMPLOYEE_NAME', 'label': 'Эксперт',        'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 15%', 'headerStyle': 'width: 15%'},
                 {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 22%', 'headerStyle': 'width: 22%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
-                {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 38%', 'headerStyle': 'width: 38%'},
+                {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
+                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 26%', 'headerStyle': 'width: 26%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
                 .classes('my-sticky-table w-full') \
-                .props('separator=cell')
-
-            self.table.add_slot('top', f'''
-                <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
-                    <div class="text-h6">Данные по Авито</div>
-                    <div class="row items-center q-gutter-md">
-                        <q-btn color="primary" icon="refresh" label="Обновить"
-                            @click="() => $parent.$emit('refresh_request')" />
-                    </div>
-                </div>
-            ''')
+                .props('separator=cell no-data-label="Нет данных"')
 
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
@@ -203,9 +234,9 @@ class banner_panel:
 
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
-
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
+            self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')
 
