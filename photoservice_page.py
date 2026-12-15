@@ -2,7 +2,7 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import employees
-# import dialog_photoservice_page
+import dialog_photo_page
 
 class photoservice_panel:
 
@@ -19,10 +19,13 @@ class photoservice_panel:
             self.connection = None
             self._panel_refreshable = None
             self._add_btn = None
+            self.table = None
 
         self._initialized = True
 
     def refresh(self, msg='notice'):
+        if self.table is None:
+            return
         try:
             new_rows = self.load_rows()
             self.table.rows[:] = new_rows
@@ -34,8 +37,7 @@ class photoservice_panel:
             if msg=='delete_notice':
                 ui.notify('Данные удалены', type='positive')
 
-            if msg == 'no_notice':
-                pass
+            # if msg == 'no_notice':
 
         except Exception as e:
             ui.notify(f'Ошибка обновления: {e}', type='negative')
@@ -52,8 +54,8 @@ class photoservice_panel:
         try:
             cur.execute("""
                 SELECT
-                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, SORT_SERVICE, ADDRESS, AMOUNT,
-                    STATUS_ID, STATUS_PAY, COMMENT
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, SORT_SERVICE_ID, SORT_SERVICE, ADDRESS, AMOUNT,
+                    STATUS_ID, COMMENT
                 FROM GET_DATA_PHOTOSERVICE(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -92,10 +94,9 @@ class photoservice_panel:
                         else:
                             self.refresh(msg='no_notice')
 
-                # >>> ДОБАВЛЕНО: вызов диалога Фотосервиса для создания новой записи (row_id = -1)
-                # dialog_photoservice_page.edit_insert_photoservice(
-                #     self.connection, -1, on_close=_after_create
-                # )
+                dialog_photo_page.edit_insert_photoservice(
+                    self.connection, -1, on_close=_after_create
+                )
             except Exception as ex:
                 ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
 
@@ -106,9 +107,16 @@ class photoservice_panel:
             if isinstance(row_id, (list, tuple)):
                 row_id = row_id[0]
 
-            # dialog_photoservice_page.edit_insert_photoservice(
-            #     self.connection, row_id, on_close=_after_edit
-            # )
+            def _after_edit(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
+
+            dialog_photo_page.edit_insert_photoservice(
+                self.connection, row_id, on_close=_after_edit
+            )
         except Exception as ex:
             ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
 
@@ -119,25 +127,26 @@ class photoservice_panel:
                 "select rescode from DELETE_PHOTOSERVICE(?, ?)",
                 [row_id, employees.employees().get_autorized_user()]
             )
-            cur.fetchone()
+            cur.fetchone() # посмотреть как можно анализировать результат удаления
+
         finally:
             cur.close()
+
         self.connection.commit()
         self.refresh('delete_notice')
 
     def on_delete_row(self, e):
         """Обработчик кнопки «Удалить» на строке."""
         row_id = e.args
-        with self.table:
-            with ui.dialog() as dialog, ui.card():
-                ui.label('Удалить запись?').classes('text-h6')
-                ui.label(f'ID: {row_id}').classes('text-caption text-grey')
-                with ui.row().classes('w-full justify-end'):
-                    ui.button('Отмена', on_click=dialog.close).props('flat')
-                    ui.button(
-                        'Удалить', color='negative',
-                        on_click=lambda: (dialog.close(), self._delete_row(row_id)),
-                    )
+        with ui.dialog() as dialog, ui.card():
+            ui.label('Удалить запись?').classes('text-h6')
+            ui.label(f'ID: {row_id}').classes('text-caption text-grey')
+            with ui.row().classes('w-full justify-end'):
+                ui.button('Отмена', on_click=dialog.close).props('flat')
+                ui.button(
+                    'Удалить', color='negative',
+                    on_click=lambda: (dialog.close(), self._delete_row(row_id)),
+                )
         dialog.open()
 
     def on_refresh_clicked(self):
@@ -202,23 +211,12 @@ class photoservice_panel:
                 {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 16%', 'headerStyle': 'width: 16%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 21%', 'headerStyle': 'width: 21%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
                 .classes('my-sticky-table w-full') \
                 .props('separator=cell no-data-label="Нет данных"')
-
-            # self.table.add_slot('top', f'''
-            #     <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
-            #         <div class="text-h6">Данные по Авито</div>
-            #         <div class="row items-center q-gutter-md">
-            #             <q-btn color="primary" icon="refresh" label="Обновить"
-            #                 @click="() => $parent.$emit('refresh_request')" />
-            #         </div>
-            #     </div>
-            # ''')
 
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
@@ -238,10 +236,8 @@ class photoservice_panel:
 
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
-
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
-
             self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')

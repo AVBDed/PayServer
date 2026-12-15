@@ -54,7 +54,7 @@ class banner_panel:
             cur.execute("""
                 SELECT
                     ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, ADDRESS, AMOUNT,
-                    STATUS_ID, STATUS_PAY, PAY_AFTER_DATE, COMMENT
+                    STATUS_ID, STATUS_PAY, COMMENT
                     FROM GET_DATA_BANNER(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -64,6 +64,8 @@ class banner_panel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
+                if isinstance(row.get('PAY_AFTER_DATE'), (datetime.date, datetime.datetime)):
+                    row['PAY_AFTER_DATE'] = row['PAY_AFTER_DATE'].strftime('%d.%m.%Y')
                 for num_field in ('AMOUNT'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
@@ -208,7 +210,6 @@ class banner_panel:
                 {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 22%', 'headerStyle': 'width: 22%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
-                {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
                 {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 26%', 'headerStyle': 'width: 26%'},
             ]
 

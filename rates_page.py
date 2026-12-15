@@ -209,10 +209,8 @@ class rate_panel:
 
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
-
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
-
             self.refresh(msg='no_notice')
 
         self._panel_refreshable = build_panel

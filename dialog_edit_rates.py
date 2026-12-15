@@ -1,7 +1,8 @@
 from nicegui import ui
-import datetime
-from decimal import Decimal
+# import datetime
+# from decimal import Decimal
 import control_transform
+import employees
 
 
 # ---------------------------------------------------------------------------
@@ -34,7 +35,7 @@ def edit_insert_rate(connection, row_id, on_close=None):
         ui.notify(f'Запись с ID {row_id} не найдена', type='negative')
         return
 
-    rates_dict = _load_dict(connection, DICT_RATES_TABLE)
+    rates_dict =     _load_dict(connection, DICT_RATES_TABLE)
     rate_sort_dict = _load_dict(connection, DICT_RATE_SORT_TABLE)
 
     _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close)
@@ -117,7 +118,8 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 ui.label('Тариф (RATES)').classes('w-32 text-caption text-grey-8')
                 rates_select = ui.select(
                     options=rates_options,
-                    value=data.get('RATES_ID'),
+                    value=(data.get('RATES_ID')
+                           if data.get('RATES_ID') is not None else 1),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -125,7 +127,8 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 ui.label('Наименование').classes('w-32 text-caption text-grey-8')
                 rates_sort_select = ui.select(
                     options=rate_sort_options,
-                    value=data.get('RATES_SORT_ID'),
+                    value=(data.get('RATES_SORT_ID')
+                           if data.get('RATES_SORT_ID') is not None else 1),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -140,7 +143,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 ui.label('Комментарий').classes('w-32 text-caption text-grey-8 q-pt-sm')
                 comment_input = ui.textarea(
                     value=data.get('COMMENT') or ''
-                ).classes('flex-1')
+                ).props('dense hide-bottom-space rows=3').classes('flex-1')
 
         save_as_new = ui.checkbox('Сохранить как новый', value=False).classes('q-mt-sm')
 
@@ -189,6 +192,9 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
         return
 
     rate_sum = control_transform.to_decimal_or_none(values['RATE_SUM'])
+    if (rate_sum<=0):
+        ui.notify('сумма должна быть больше нуля', type='negative')
+        return
 
     if values['RATES_ID'] is None:
         ui.notify('Не выбран тариф (RATES)', type='negative')
@@ -204,7 +210,7 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
     cur = connection.cursor()
     try:
         cur.execute(
-            "SELECT RES_CODE FROM SAVE_RATE(?, ?, ?, ?, ?, ?, ?)",
+            "SELECT RES_CODE FROM SAVE_RATE(?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 row_id,
                 date_val,
@@ -213,6 +219,7 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
                 rate_sum,
                 values['COMMENT'] or None,
                 is_new_flag,
+                employees.employees().get_autorized_user(),
             ],
         )
         row_one = cur.fetchone()

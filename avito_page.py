@@ -52,8 +52,8 @@ class avito_panel:
         try:
             cur.execute("""
                 SELECT
-                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, NUM_OBJECT, SORT_A_SERVICE, ADDRESS,
-                    NUMOFDAYS, AMOUNT, STATUS_ID, STATUS_PAY, PAY_AFTER_DATE, COMMENT
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, NUM_OBJECT, SORT_SERVICE, ADDRESS,
+                    NUMOFDAYS, AMOUNT, STATUS_ID, STATUS_PAY, COMMENT
                 FROM GET_DATA_AVITO(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -63,7 +63,7 @@ class avito_panel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
-                for num_field in ('RATE_MEAN', 'RATE_SUM'):
+                for num_field in ('AMOUNT'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
@@ -198,28 +198,17 @@ class avito_panel:
                 {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
                 {'name': 'EMPLOYEE_NAME', 'label': 'Эсперт',         'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 13%', 'headerStyle': 'width: 13%'},
                 {'name': 'NUM_OBJECT',    'label': 'Объкт №',        'field': 'NUM_OBJECT',    'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'SORT_A_SERVICE','label': 'Вид',            'field': 'SORT_A_SERVICE','align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'SORT_SERVICE',  'label': 'Вид',            'field': 'SORT_SERVICE',  'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 15%', 'headerStyle': 'width: 15%'},
                 {'name': 'NUMOFDAYS',     'label': 'Срок размещения','field': 'NUMOFDAYS',     'align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
                 {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'PAY_AFTER_DATE','label': 'Отложено(Дата)', 'field': 'PAY_AFTER_DATE','align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
                 {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
                 .classes('my-sticky-table w-full') \
                 .props('separator=cell no-data-label="Нет данных"')
-
-            # self.table.add_slot('top', f'''
-            #     <div class="row items-center justify-between q-pa-sm" style="width: 100%;">
-            #         <div class="text-h6">Данные по Авито</div>
-            #         <div class="row items-center q-gutter-md">
-            #             <q-btn color="primary" icon="refresh" label="Обновить"
-            #                 @click="() => $parent.$emit('refresh_request')" />
-            #         </div>
-            #     </div>
-            # ''')
 
             self.table.add_slot('body', r'''
                 <q-tr :props="props" :class="props.row._row_class">
@@ -239,10 +228,8 @@ class avito_panel:
 
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
-
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
-
             self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')

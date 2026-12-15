@@ -78,4 +78,9 @@ def enter_selection(e):
 
 iconpath = Path(__file__).parent / 'trends.png'
 
-ui.run(storage_secret='selected-user-payserver', port=58154, favicon=str(iconpath))
+ui.run(
+    storage_secret='selected-user-payserver',
+    port=58154,
+    favicon=str(iconpath),
+    title='Информация о платежах'
+)

@@ -19,6 +19,9 @@ def autorization_action(employees_lst, selected_key, pswd_entred, client_ip) -> 
         ui.notify(f"Авторизация успешна: id: {employee_id}, пользователь: {fullname} (IP: {client_ip})")
         b = True
     else:
-        ui.notify(f"Пароль не верен!")
+        if client_ip=='127.0.0.1':
+            ui.notify(f"Пароль не верен! {employees.employees().hash_password(pswd_entred.value)}")
+        else:
+            ui.notify(f"Пароль не верен!")
 
     return b

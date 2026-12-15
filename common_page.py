@@ -6,13 +6,15 @@ import rates_page
 import avito_page
 import banner_page
 import photoservice_page
+import deals_page
+
 
 def common_info(user_id, conn):
     try:
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT  EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT,"
-                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_REMAINING"
+                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_TOTAL"
                 "    FROM GET_COMMON_INFO(?)", [user_id]
             )
             raw_rows = cur.fetchall()
@@ -20,16 +22,16 @@ def common_info(user_id, conn):
         ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
         raw_rows = []
 
-    col_labels = ['Сотрудник', 'Офис', '% перечислений', 'Выдано',
+    col_labels = ['Сотрудник', 'Офис', 'Мотивация', 'Софинансирование',
                     'АВИТО', 'Фотограф', 'Баннер', 'Итого к возмещению']
     col_names  = ['employee_name', 'office_name', 'percent_pay', 'issued_amount',
-                    'avito_sum', 'photographer_sum', 'banner_sum', 'amount_remaining']
+                    'avito_sum', 'photographer_sum', 'banner_sum', 'amount_total']
 
     try:
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT, "
-                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_REMAINING "
+                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_TOTAL "
                 "    FROM GET_COMMON_INFO(?)", [user_id]
             )
             raw = cur.fetchone()   # одна строка
@@ -49,7 +51,7 @@ def common_info(user_id, conn):
         for name, label in zip(col_names, col_labels):
             idx = col_names.index(name)
             if label=='Сотрудник':
-                row_class = 'bg-grey-8  '      # серый
+                row_class = 'bg-grey-1  '      # серый
             elif label in ('Расчетка', 'АВИТО', 'Фотограф', 'Баннер'):
                 row_class = 'bg-red-2'         # красный
             elif label in ('Итого к возмещению'):
@@ -93,7 +95,7 @@ def main_page():
                 photo = ui.tab('Фотограф', icon='photo')
                 banner = ui.tab('Баннер', icon='campaign')
                 deposit = ui.tab('Задаток', icon='payments')
-                deals = ui.tab('Сделки', icon='diversity_3')
+                deals = ui.tab('Объкты, сделки', icon='diversity_3')
         with splitter.after:
             with ui.tab_panels(tabs, value=common).props('vertical').classes('w-full h-full'):
                 with ui.tab_panel(common):
@@ -117,5 +119,5 @@ def main_page():
                     ui.label('Задаток').classes('text-h4')
                     ui.label('Информация, задаток') # !!!!!
                 with ui.tab_panel(deals):
-                    ui.label('Сделки').classes('text-h4')
-                    ui.label('Информация, Сделки') # !!!!!
+                    ui.label('Объекты, Сделки').classes('text-h4')
+                    deals_page.deal_panel().show_deal_panel(conn)

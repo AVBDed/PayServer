@@ -33,9 +33,9 @@ def edit_insert_photoservice(connection, row_id, on_close=None):
         ui.notify(f'Запись с ID {row_id} не найдена', type='negative')
         return
 
-    employees_dict = _load_dict(connection, DICT_EMPLOYEES, 'id', 'fullname')
-    status_pay_dict = _load_dict(connection, DICT_STATUS_PAY, 'id', 'name')
-    sort_service_dict = _load_dict(connection, SORT_SERVICE, 'id', 'name')
+    employees_dict =    _load_dict(connection, DICT_EMPLOYEES,  'id', 'fullname')
+    status_pay_dict =   _load_dict(connection, DICT_STATUS_PAY, 'id', 'name')
+    sort_service_dict = _load_dict(connection, SORT_SERVICE,    'id', 'name' ' WHERE service_type=2')
 
     _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_service_dict, on_close)
 
@@ -57,12 +57,11 @@ def _load_data_by_id(connection, row_id):
                 'AMOUNT'        : 0,
                 'STATUS_PAY_ID' : None,
                 'COMMENT'       : '',
-                'PAY_AFTER_DATE': datetime.datetime.now().date(),
             }
         else:
             cur.execute("""
             SELECT
-                ID, CREATEDATE, EMPLOYEE_ID, SORTSERVICE_ID, ADDRESS, AMOUNT, STATUS_PAY_ID, COMMENT, PAY_AFTER_DATE
+                ID, CREATEDATE, EMPLOYEE_ID, SORTSERVICE_ID, ADDRESS, AMOUNT, STATUS_PAY_ID, COMMENT
                 FROM PHOTOSERVICE
                 WHERE ID = ?
             """, [row_id])
@@ -79,17 +78,16 @@ def _load_data_by_id(connection, row_id):
                     'AMOUNT'        : record[5],
                     'STATUS_PAY_ID' : record[6],
                     'COMMENT'       : record[7],
-                    'PAY_AFTER_DATE': record[8],
                 }
 
         return result
     finally:
         cur.close()
 
-def _load_dict(connection, table_name, field_id, field_val):
+def _load_dict(connection, table_name, field_id, field_val, sub_sql):
     cur = connection.cursor()
     try:
-        cur.execute(f"SELECT {field_id}, {field_val} FROM {table_name} ORDER BY {field_val}")
+        cur.execute(f"SELECT {field_id}, {field_val} FROM {table_name} {sub_sql} ORDER BY {field_val}")
         return [(r[0], r[1]) for r in cur.fetchall()]
     finally:
         cur.close()
@@ -105,7 +103,6 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
 
     initial_date = control_transform.to_date(data.get('DATA_OF'))
     initial_sum = control_transform.to_decimal_str(data.get('AMOUNT'))
-    initial_pay_after = control_transform.to_date(data.get('PAY_AFTER_DATE'))
 
     with ui.dialog() as dialog, ui.card().classes('w-[600px]'):
         state = {'closed': False}
@@ -136,7 +133,8 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ui.label('Эксперт').classes('w-32 text-caption text-grey-8')
                 expert_select = ui.select(
                     options=employees_options,
-                    value=data.get('EMPLOYEE_ID'),
+                    value=(data.get('EMPLOYEE_ID')
+                           if data.get('EMPLOYEE_ID') is not None else 1),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -144,7 +142,8 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ui.label('Вид').classes('w-32 text-caption text-grey-8')
                 sort_service_select = ui.select(
                     options=sort_service_options,
-                    value=data.get('SORTSERVICE_ID') or 1,
+                    value=(data.get('SORTSERVICE_ID')
+                           if data.get('SORTSERVICE_ID') is not None else 1),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -152,7 +151,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ui.label('Адрес').classes('w-32 text-caption text-grey-8 q-pt-sm')
                 address_input = ui.textarea(
                     value=data.get('ADDRESS') or ''
-                ).classes('flex-1')
+                ).props('dense hide-bottom-space rows=3').classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
                 ui.label('Сумма').classes('w-32 text-caption text-grey-8')
@@ -165,16 +164,10 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ui.label('состояние').classes('w-32 text-caption text-grey-8')
                 status_pay_select = ui.select(
                     options=status_pay_options,
-                    value=data.get('STATUS_PAY_ID') or 1,
+                    value=(data.get('STATUS_PAY_ID')
+                           if data.get('STATUS_PAY_ID') is not None else 1),
                     with_input=True,
                 ).classes('flex-1')
-
-            with ui.row().classes('w-full items-center'):
-                ui.label('Оплатить после').classes('w-32 text-caption text-grey-8')
-                pay_after_date_input = ui.input(
-                    value=initial_pay_after.strftime('%d.%m.%Y') if initial_pay_after else '',
-                    validation={'Некорректная дата': lambda v: (v or '').strip() == '' or control_transform.parse_date(v) is not None},
-                ).props('mask="##.##.####"').classes('flex-1')
 
             with ui.row().classes('w-full items-start'):
                 ui.label('Комментарий').classes('w-32 text-caption text-grey-8 q-pt-sm')
@@ -204,7 +197,6 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                         'ADDRESS':         address_input.value,
                         'AMOUNT':          amount_input.value,
                         'STATUS_PAY_ID':   status_pay_select.value,
-                        'PAY_AFTER_DATE':  pay_after_date_input.value,
                         'COMMENT':         comment_input.value,
                     },
                     as_new=bool(save_as_new.value),
@@ -242,12 +234,10 @@ def _save_data(connection, row_id, values, as_new=False, finish=None):
         ui.notify('Не выбрано состояние', type='negative')
         return
 
-    pay_after = control_transform.parse_date(values['PAY_AFTER_DATE'])
-    if (values['PAY_AFTER_DATE'] or '').strip() != '' and pay_after is None:
-        ui.notify('Некорректная дата "Оплатить после"', type='negative')
-        return
-
     _sum = control_transform.to_decimal_or_none(values['AMOUNT'])
+    if (_sum<=0):
+        ui.notify('сумма должна быть больше нуля', type='negative')
+        return
 
     is_new_flag = 1 if as_new else 0
     result = None
@@ -256,7 +246,7 @@ def _save_data(connection, row_id, values, as_new=False, finish=None):
     cur = connection.cursor()
     try:
         cur.execute(
-            " SELECT RES_CODE FROM SAVE_PHOTOSERVICE(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " SELECT RES_CODE FROM SAVE_PHOTOSERVICE(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 row_id,
                 date_val,
@@ -266,7 +256,6 @@ def _save_data(connection, row_id, values, as_new=False, finish=None):
                 _sum,
                 values['STATUS_PAY_ID'],
                 values['COMMENT'] or None,
-                pay_after,
                 is_new_flag,
                 employees.employees().get_autorized_user()
             ],
