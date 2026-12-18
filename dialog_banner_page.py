@@ -2,6 +2,7 @@ from nicegui import ui
 import datetime
 import employees
 import control_transform
+from dict_utils import _load_dict
 
 # ---------------------------------------------------------------------------
 # Имена справочников — при необходимости поменяйте под вашу схему
@@ -33,9 +34,9 @@ def edit_insert_banner(connection, row_id, on_close=None):
         ui.notify(f'Запись с ID {row_id} не найдена', type='negative')
         return
 
-    employees_dict =  _load_dict(connection, DICT_EMPLOYEES,  'id', 'fullname', '')
+    employees_dict =  _load_dict(connection, DICT_EMPLOYEES,  'id', 'fullname', 'WHERE STATUS_ID=1')
     status_pay_dict = _load_dict(connection, DICT_STATUS_PAY, 'id', 'name', '')
-    sort_service_dict = _load_dict(connection, SORT_SERVICE,    'id', 'name' ' WHERE service_type=3')
+    sort_service_dict = _load_dict(connection, SORT_SERVICE,    'id', 'name', ' WHERE SERVICE_TYPE_ID=3')
 
     _build_edit_dialog(connection, data, employees_dict, status_pay_dict, on_close)
 
@@ -78,14 +79,6 @@ def _load_data_by_id(connection, row_id):
                 }
 
         return result
-    finally:
-        cur.close()
-
-def _load_dict(connection, table_name, field_id, field_val, sub_sql):
-    cur = connection.cursor()
-    try:
-        cur.execute(f"SELECT {field_id}, {field_val} FROM {table_name} {sub_sql} ORDER BY {field_val}")
-        return [(r[0], r[1]) for r in cur.fetchall()]
     finally:
         cur.close()
 
@@ -217,6 +210,10 @@ def _save_data(connection, row_id, values, as_new=False, finish=None):
     _sum = control_transform.to_decimal_or_none(values['AMOUNT'])
     if (_sum<=0):
         ui.notify('сумма должна быть больше нуля', type='negative')
+        return
+
+    if not (values['ADDRESS'] or '').strip():
+        ui.notify('Не заполнен адрес', type='negative')
         return
 
     is_new_flag = 1 if as_new else 0

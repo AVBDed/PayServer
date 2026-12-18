@@ -2,9 +2,9 @@ from nicegui import ui
 import datetime
 from decimal import Decimal
 import employees
-import dialog_deals_page
+import dialog_deal_objects
 
-class deal_panel:
+class deals_objects_panel:
 
     _instance = None
 
@@ -34,8 +34,7 @@ class deal_panel:
             if msg == 'delete_notice':
                 ui.notify('Данные удалены', type='positive')
 
-            if msg == 'no_notice':
-                pass  # тихое обновление без уведомления
+            # if msg == 'no_notice': pass  # тихое обновление без уведомления
 
         except Exception as e:
             ui.notify(f'Ошибка обновления: {e}', type='negative')
@@ -51,10 +50,10 @@ class deal_panel:
         cur = self.connection.cursor()
         try:
             cur.execute("""
-            SELECT
-                ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, ADDRESS, NUM_OBJECT,
-                STATUS_DEAL_ID, STATUS_DEAL, DATECOMPLETE, SUMDEAL, UNPAID_SUM,
-                OFFICE_ID, OFFICE_NAME, COMMENT
+                SELECT
+                    ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, NUM_OBJECT, ADDRESS, OBJECT_TYPE_ID, OBJECT_TYPE,
+                    SUM_DEAL, KV_SUM, LAWYER_ID, LAWYER_NAME, CLIENT_TYPE_ID, CLIENT_TYPE, DRAFT_RECORDS_ID,
+                    STATUS_ID, STATUS_DEAL, COMMIS_REWARD, COMMIS_PERCENT, COMMIS_EMPLOYEE, COMMIS_COMPANY, COMMENT
                 FROM GET_DATA_DEALS(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -64,17 +63,16 @@ class deal_panel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
-                if isinstance(row.get('DATECOMPLETE'), (datetime.date, datetime.datetime)):
-                    row['DATECOMPLETE'] = row['DATECOMPLETE'].strftime('%d.%m.%Y')
-                for num_field in ('SUMDEAL', 'UNPAID_SUM'):
+                for num_field in ('SUM_DEAL', 'KV_SUM', 'COMMIS_REWARD', 'COMMIS_PERCENT', 'COMMIS_EMPLOYEE'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
 
-                status_deal_id = row.get('STATUS_DEAL_ID')
-                if status_deal_id == 2:
-                    pass # row['_row_class'] = 'row-orange'
-                elif status_deal_id == 3:
+                status_id = row.get('STATUS_ID')
+                if status_id == 2:
+                    pass
+                    # row['_row_class'] = 'row-orange'
+                elif status_id == 3:
                     row['_row_class'] = 'row-green'
                 else:
                     row['_row_class'] = ''
@@ -95,7 +93,7 @@ class deal_panel:
                     else:
                         self.refresh(msg='no_notice')
 
-            dialog_deals_page.edit_insert_deal(
+            dialog_deal_objects.edit_insert_deal(
                 self.connection, -1, on_close=_after_create
             )
         except Exception as ex:
@@ -115,7 +113,7 @@ class deal_panel:
                     else:
                         self.refresh(msg='no_notice')
 
-            dialog_deals_page.edit_insert_deal(
+            dialog_deal_objects.edit_insert_deal(
                 self.connection, row_id, on_close=_after_edit
             )
         except Exception as ex:
@@ -123,7 +121,8 @@ class deal_panel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        cur.execute("SELECT RESCODE FROM DELETE_DEAL(?, ?)", [row_id, employees.employees().get_autorized_user()])
+        record = cur.fetchone()
         self.connection.commit()
         self.refresh('delete_notice')
 
@@ -146,7 +145,7 @@ class deal_panel:
         """Кнопка «Обновить»: просто перечитываем данные."""
         self.refresh(msg='show_notice')
 
-    def show_deal_panel(self, connection):
+    def show_deal_objects_panel(self, connection):
         self.connection = connection
 
         @ui.refreshable
@@ -185,29 +184,30 @@ class deal_panel:
             ''', shared=True)
 
             with ui.row().classes('w-full items-center justify-between q-pa-sm'):
-                ui.label('Данные по объектам, сделкам').classes('text-h6')
+                ui.label('Данные по сделкам').classes('text-h6')
                 with ui.row().classes('items-center q-gutter-md'):
-                    self._add_btn = ui.button(
-                        'Добавить', icon='add', color='positive',
-                        on_click=self.on_add_row,
-                    )
                     ui.button(
                         'Обновить', icon='refresh', color='primary',
                         on_click=self.on_refresh_clicked,
                     )
 
             columns = [
-                {'name': 'actions',       'label': '',                                         'align': 'center',                   'style': 'width: 80px'},
-                {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'EMPLOYEE_NAME', 'label': 'Эсперт',         'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 12%', 'headerStyle': 'width: 12%'},
-                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 15%', 'headerStyle': 'width: 15%'},
-                {'name': 'NUM_OBJECT',    'label': 'Объкт №',        'field': 'NUM_OBJECT',    'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'STATUS_DEAL',   'label': 'состояние',      'field': 'STATUS_DEAL',   'align': 'left',   'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
-                {'name': 'DATECOMPLETE',  'label': 'Дата завершения','field': 'DATECOMPLETE',  'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'SUMDEAL',       'label': 'Сумма объекта',  'field': 'SUMDEAL',       'align': 'right',  'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
-                # {'name': 'UNPAID_SUM',    'label': 'Остаток',        'field': 'UNPAID_SUM',    'align': 'right',  'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
-                {'name': 'OFFICE_NAME',   'label': 'Офис',           'field': 'OFFICE_NAME',   'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 11%',  'headerStyle': 'width: 11%'},
+                {'name': 'actions',         'label': '',                                          'align': 'center',                   'style': 'width: 80px'},
+                {'name': 'DATA_OF',         'label': 'Дата',           'field': 'DATA_OF',        'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
+                {'name': 'EMPLOYEE_NAME',   'label': 'Эсперт',         'field': 'EMPLOYEE_NAME',  'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
+                {'name': 'NUM_OBJECT',      'label': 'Объкт №',        'field': 'NUM_OBJECT',     'align': 'left',   'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'ADDRESS',         'label': 'Адрес',          'field': 'ADDRESS',        'align': 'left',   'sortable': True, 'style': 'width: 17%', 'headerStyle': 'width: 17%'},
+                {'name': 'OBJECT_TYPE',     'label': 'тип объекта',    'field': 'OBJECT_TYPE',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'SUM_DEAL',        'label': 'Сумма сделки',   'field': 'SUM_DEAL',       'align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'KV_SUM',          'label': 'К.В. %',         'field': 'KV_SUM',         'align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'STATUS_DEAL',     'label': 'Статус',         'field': 'STATUS_REC',     'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'LAWYER_NAME',     'label': 'Юрист',          'field': 'LAWYER_NAME',    'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
+                {'name': 'CLIENT_TYPE',     'label': 'Тип клиента',    'field': 'CLIENT_TYPE',    'align': 'left',   'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
+                {'name': 'COMMIS_REWARD',   'label': 'К.В.',           'field': 'COMMIS_REWARD',  'align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'COMMIS_PERCENT',  'label': '% эксперта',     'field': 'COMMIS_PERCENT', 'align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'COMMIS_EMPLOYEE', 'label': 'К.В. эксперта',  'field': 'COMMIS_EMPLOYEE','align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'COMMIS_COMPANY',  'label': 'К.В. компании',  'field': 'COMMIS_COMPANY', 'align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'COMMENT',         'label': 'Комментарий',    'field': 'COMMENT',        'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
             ]
 
             self.table = ui.table(columns=columns, rows=[], row_key='ID') \
@@ -232,10 +232,8 @@ class deal_panel:
 
             self.table.on('only_actual_changed', self.on_only_actual_changed)
             self.table.on('refresh_request', self.on_refresh_clicked)
-
             self.table.on('edit_row', self.on_edit_row)
             self.table.on('delete_row', self.on_delete_row)
-
             self.table.on('add_row', self.on_add_row)
 
             self.refresh(msg='no_notice')

@@ -191,7 +191,7 @@ class banner_panel:
 
             # --- Панель кнопок над таблицей ---
             with ui.row().classes('w-full items-center justify-between q-pa-sm'):
-                ui.label('Данные по Авито').classes('text-h6')
+                ui.label('Данные по баннер').classes('text-h6')
                 with ui.row().classes('items-center q-gutter-md'):
                     self._add_btn = ui.button(
                         'Добавить', icon='add', color='positive',

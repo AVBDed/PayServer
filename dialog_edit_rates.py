@@ -1,9 +1,7 @@
 from nicegui import ui
-# import datetime
-# from decimal import Decimal
 import control_transform
 import employees
-
+from dict_utils import _load_dict
 
 # ---------------------------------------------------------------------------
 # Имена справочников — при необходимости поменяйте под вашу схему
@@ -35,8 +33,8 @@ def edit_insert_rate(connection, row_id, on_close=None):
         ui.notify(f'Запись с ID {row_id} не найдена', type='negative')
         return
 
-    rates_dict =     _load_dict(connection, DICT_RATES_TABLE)
-    rate_sort_dict = _load_dict(connection, DICT_RATE_SORT_TABLE)
+    rates_dict =     _load_dict(connection, DICT_RATES_TABLE, 'id', 'name', '')
+    rate_sort_dict = _load_dict(connection, DICT_RATE_SORT_TABLE, 'id', 'name', '')
 
     _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close)
 
@@ -65,16 +63,6 @@ def _load_data_by_id(connection, row_id):
             'RATE_SUM'      : record[4],
             'COMMENT'       : record[5],
         }
-    finally:
-        cur.close()
-
-
-def _load_dict(connection, table_name):
-    """Загружает справочник (ID, NAME) -> список кортежей."""
-    cur = connection.cursor()
-    try:
-        cur.execute(f"SELECT ID, NAME FROM {table_name} ORDER BY NAME")
-        return [(r[0], r[1]) for r in cur.fetchall()]
     finally:
         cur.close()
 

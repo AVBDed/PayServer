@@ -7,6 +7,7 @@ import avito_page
 import banner_page
 import photoservice_page
 import deals_page
+import draft_records_page
 
 
 def common_info(user_id, conn):
@@ -117,7 +118,7 @@ def main_page():
                     banner_page.banner_panel().show_banner_panel(conn)
                 with ui.tab_panel(deposit):
                     ui.label('Задаток').classes('text-h4')
-                    ui.label('Информация, задаток') # !!!!!
+                    draft_records_page.draft_records_panel().show_draft_records_panel(conn)
                 with ui.tab_panel(deals):
                     ui.label('Объекты, Сделки').classes('text-h4')
-                    deals_page.deal_panel().show_deal_panel(conn)
+                    deals_page.deals_objects_panel().show_deal_objects_panel(conn)

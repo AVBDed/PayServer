@@ -52,8 +52,8 @@ class draft_records_panel:
             cur.execute("""
                 SELECT
                     ID, DATA_OF, EMPLOYEE_ID, EMPLOYEE_NAME, NUM_OBJECT, ADDRESS, OBJECT_TYPE_ID, OBJECT_TYPE,
-                    SUM_DEAL, KV_PERCENT, STATUS_REC_ID, STATUS_REC, LAWYER_ID, LAWYER_NAME,
-                    CLIENT_TYPE_ID, CLIENT_TYPE
+                    SUM_DEAL, KV_SUM, STATUS_REC_ID, STATUS_REC, LAWYER_ID, LAWYER_NAME,
+                    CLIENT_TYPE_ID, CLIENT_TYPE, COMMENT
                 FROM GET_DATA_DRAFT_RECORDS(?)
             """, [employees.employees().get_autorized_user()])
             field_names = [d[0].upper() for d in cur.description]
@@ -68,7 +68,7 @@ class draft_records_panel:
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
 
-                status_id = row.get('STATUS_ID')
+                status_id = row.get('STATUS_REC_ID')
                 if status_id == 2:
                     row['_row_class'] = 'row-orange'
                 elif status_id == 3:
@@ -92,7 +92,7 @@ class draft_records_panel:
                     else:
                         self.refresh(msg='no_notice')
 
-            dialog_avito_page.edit_insert_avito(
+            dialog_draft_records.edit_insert_draft(
                 self.connection, -1, on_close=_after_create
             )
         except Exception as ex:
@@ -112,7 +112,7 @@ class draft_records_panel:
                     else:
                         self.refresh(msg='no_notice')
 
-            dialog_avito_page.edit_insert_avito(
+            dialog_draft_records.edit_insert_draft(
                 self.connection, row_id, on_close=_after_edit
             )
         except Exception as ex:
@@ -120,7 +120,8 @@ class draft_records_panel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        cur.execute("SELECT RESCODE FROM DELETE_DRAFT_RECORDS(?, ?)", [row_id, employees.employees().get_autorized_user()])
+        record = cur.fetchone()
         self.connection.commit()
         self.refresh('delete_notice')
 
@@ -143,7 +144,7 @@ class draft_records_panel:
         """Кнопка «Обновить»: просто перечитываем данные."""
         self.refresh(msg='show_notice')
 
-    def show_avito_panel(self, connection):
+    def show_draft_records_panel(self, connection):
         self.connection = connection
 
         @ui.refreshable
@@ -182,7 +183,7 @@ class draft_records_panel:
             ''', shared=True)
 
             with ui.row().classes('w-full items-center justify-between q-pa-sm'):
-                ui.label('Данные по Авито').classes('text-h6')
+                ui.label('Данные по объектам на рассмотрении').classes('text-h6')
                 with ui.row().classes('items-center q-gutter-md'):
                     self._add_btn = ui.button(
                         'Добавить', icon='add', color='positive',
@@ -196,13 +197,15 @@ class draft_records_panel:
             columns = [
                 {'name': 'actions',       'label': '',                                         'align': 'center',                   'style': 'width: 80px'},
                 {'name': 'DATA_OF',       'label': 'Дата',           'field': 'DATA_OF',       'align': 'center', 'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'EMPLOYEE_NAME', 'label': 'Эсперт',         'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 13%', 'headerStyle': 'width: 13%'},
-                {'name': 'NUM_OBJECT',    'label': 'Объкт №',        'field': 'NUM_OBJECT',    'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
-                {'name': 'SORT_SERVICE',  'label': 'Вид',            'field': 'SORT_SERVICE',  'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 15%', 'headerStyle': 'width: 15%'},
-                {'name': 'NUMOFDAYS',     'label': 'Срок размещения','field': 'NUMOFDAYS',     'align': 'center', 'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
-                {'name': 'AMOUNT',        'label': 'Софинанс',       'field': 'AMOUNT',        'align': 'right',  'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
-                {'name': 'STATUS_PAY',    'label': 'Статус',         'field': 'STATUS_PAY',    'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'EMPLOYEE_NAME', 'label': 'Эсперт',         'field': 'EMPLOYEE_NAME', 'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 11%'},
+                {'name': 'NUM_OBJECT',    'label': 'Объкт №',        'field': 'NUM_OBJECT',    'align': 'left',   'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'ADDRESS',       'label': 'Адрес',          'field': 'ADDRESS',       'align': 'left',   'sortable': True, 'style': 'width: 17%', 'headerStyle': 'width: 17%'},
+                {'name': 'OBJECT_TYPE',   'label': 'тип объекта',    'field': 'OBJECT_TYPE',   'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'SUM_DEAL',      'label': 'Сумма сделки',   'field': 'SUM_DEAL',      'align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'KV_SUM',        'label': 'К.В. сумма',     'field': 'KV_SUM',        'align': 'right',  'sortable': True, 'style': 'width: 7%',  'headerStyle': 'width: 7%'},
+                {'name': 'STATUS_REC',    'label': 'Статус',         'field': 'STATUS_REC',    'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
+                {'name': 'LAWYER_NAME',   'label': 'Юрист',          'field': 'LAWYER_NAME',   'align': 'left',   'sortable': True, 'style': 'width: 11%', 'headerStyle': 'width: 10%'},
+                {'name': 'CLIENT_TYPE',   'label': 'Тип клиента',    'field': 'CLIENT_TYPE',   'align': 'left',   'sortable': True, 'style': 'width: 8%',  'headerStyle': 'width: 8%'},
                 {'name': 'COMMENT',       'label': 'Комментарий',    'field': 'COMMENT',       'align': 'left',   'sortable': True, 'style': 'width: 9%',  'headerStyle': 'width: 9%'},
             ]
 

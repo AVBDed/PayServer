@@ -24,6 +24,7 @@ sdist/
 temp/
 test/
 var/
+.vscode
 wheels/
 share/python-wheels/
 *.egg-info/

@@ -120,7 +120,8 @@ class avito_panel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("delete from rates where id=?", [row_id])
+        cur.execute("select RESCODE from DELETE_AVITO(?, ?)", [row_id, employees.employees().get_autorized_user()])
+        record = cur.fetchone()
         self.connection.commit()
         self.refresh('delete_notice')
 
