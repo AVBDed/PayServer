@@ -1,26 +1,19 @@
 from nicegui import ui
 import datetime
 from decimal import Decimal
+import browser_storage
 import dialog_edit_rates
 import employees
+import session_state
 
-class rate_panel:
 
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
+class _RatePanel:
+    """Панель тарифов одного сеанса: у каждого пользователя своя."""
 
     def __init__(self):
-        if not self._initialized:
-            self.connection = None
-            self.state = {'only_actual': False}
-            self._panel_refreshable = None
-
-        self._initialized = True
+        self.connection = None
+        self.state = {'only_actual': False}
+        self._panel_refreshable = None
 
     def refresh(self, msg='notice'):
         try:
@@ -39,6 +32,8 @@ class rate_panel:
 
     def on_only_actual_changed(self, e):
         self.state['only_actual'] = bool(e.args)
+        # настройка запоминается на компьютере пользователя
+        browser_storage.save(**{browser_storage.RATES_ONLY_ACTUAL: self.state['only_actual']})
         if self._panel_refreshable is not None:
             self._panel_refreshable.refresh()
 
@@ -124,8 +119,11 @@ class rate_panel:
         """Кнопка «Обновить»: просто перечитываем данные."""
         self.refresh(msg='show_notice')
 
-    def show_rate_panel(self, connection):
+    def show_rate_panel(self, connection, only_actual=None):
         self.connection = connection
+        if only_actual is not None:
+            # состояние флажка, сохранённое на компьютере пользователя
+            self.state['only_actual'] = bool(only_actual)
     
         @ui.refreshable
         def build_panel():
@@ -217,4 +215,9 @@ class rate_panel:
         build_panel()
 
         return self.table
+
+
+def rate_panel() -> _RatePanel:
+    """Панель тарифов текущего сеанса."""
+    return session_state.get('rates_panel', _RatePanel)
     

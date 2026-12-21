@@ -1,20 +1,13 @@
-import employees
-import os
-from pathlib import Path
-import pathlib
-
-
-STORAGE_KEY = 'last_selected_user_payserver'
-
-storage_dir = Path.home() / '.my_payserver_data'
-storage_dir.mkdir(parents=True, exist_ok=True)
-os.environ['NICEGUI_STORAGE_PATH'] = str(storage_dir)
+import app_paths  # ПЕРВЫМ: задаёт папку локальных данных до импорта nicegui
 
 from nicegui import app, ui, Client
 import autorization
+import browser_storage
 import common_page
+import employees
+import forconnect
+import profiles_settings
 
-# import module_dialog
 
 def get_client_ip(client: Client) -> str:
     """Возвращает реальный IP клиента, учитывая возможный обратный прокси."""
@@ -31,8 +24,18 @@ def get_client_ip(client: Client) -> str:
 
     return client.ip or 'unknown'
 
+
 @ui.page('/')
-def main(client: Client):
+async def main(client: Client):
+    spinner = ui.spinner(size='lg').classes('absolute-center')
+
+    # настройки пользователя хранятся на ЕГО компьютере (localStorage браузера),
+    # поэтому сначала ждём подключение клиента и читаем их
+    await client.connected()
+    saved = await browser_storage.load()
+    spinner.delete()
+
+    # сотрудник текущего сеанса: у каждого подключения свой экземпляр
     employees_lst = employees.employees()
     _lst = employees_lst.getimployeelist()
 
@@ -41,46 +44,92 @@ def main(client: Client):
         for t in _lst
     }
 
-    last_value = app.storage.user.get(STORAGE_KEY)    
+    last_value = saved.get(browser_storage.LAST_USER)
     if last_value not in options_dict:
         last_value = None
-
-    client_ip = get_client_ip(client)
 
     with ui.column().classes('absolute-center items-center'):
         user_select = ui.select(
             options=options_dict,
             value=last_value,
             label='Пользователь',
-            on_change=lambda e: enter_selection(e),
+            # выбор запоминается на компьютере пользователя
+            on_change=lambda e: browser_storage.save(**{browser_storage.LAST_USER: e.value}),
         )
 
         pswd_entred = ui.input(label='Пароль:', placeholder='введите пароль', password=True)
 
-        ui.button('ВОЙТИ', on_click=lambda e: login_action(user_select, pswd_entred, client_ip))
+        ui.button('ВОЙТИ', on_click=lambda e: login_action(
+            user_select.value,          # значение на момент клика своего виджета
+            pswd_entred.value,
+            get_client_ip(client),      # IP в момент входа, не при отрисовке
+        ))
 
-def login_action(user_select, pswd_entred, client_ip: str):
-    selected_key = user_select.value
 
+def login_action(selected_key, pswd_entred, client_ip: str):
+    """Вход в программу: права выдаются ТОЛЬКО этому сеансу."""
     employees_lst = employees.employees()
+
     b = autorization.autorization_action(employees_lst, selected_key, pswd_entred, client_ip)
-    
-    if b:
-        app.storage.user[STORAGE_KEY] = selected_key
-        ui.navigate.to('/main_page')
-
-def enter_selection(e):
-    selected_key = e.value
-    if selected_key is None:
-        app.storage.user.pop(STORAGE_KEY, None)
+    if not b:
         return
-    app.storage.user[STORAGE_KEY] = selected_key
 
-iconpath = Path(__file__).parent / 'trends.png'
+    # «последний пользователь» — в настройках на компьютере пользователя
+    browser_storage.save(**{browser_storage.LAST_USER: selected_key})
 
-ui.run(
-    storage_secret='selected-user-payserver',
-    port=58154,
-    favicon=str(iconpath),
-    title='Информация о платежах'
-)
+    # права (owner/profile_id/roles) — в хранилище ЭТОГО сеанса.
+    # Это ЕДИНСТВЕННОЕ разграничение строк (WHERE owner=?).
+    # owner берётся из результата авторизации, НЕ из ввода пользователя,
+    # роли — из профиля сотрудника в БД.
+    profile_id = employees_lst.get_user_profile()
+    forconnect.UserRights.set(
+        selected_key,
+        owner=selected_key,
+        roles=profiles_settings.roles_for_profile(profile_id),
+        profile_id=profile_id,
+    )
+
+    ui.navigate.to('/main_page')
+
+
+# при отключении клиента закрываем его соединение с БД
+app.on_disconnect(forconnect.close_session_connection)
+
+
+@app.on_startup
+async def _quiet_client_disconnects() -> None:
+    """Обрыв соединения браузером — не ошибка сервера.
+
+    Windows-цикл asyncio печатает ConnectionResetError (WinError 10054) из
+    _ProactorBasePipeTransport._call_connection_lost при каждом закрытии
+    вкладки. Такие сообщения не показываем, остальные ошибки — как обычно.
+    """
+    import asyncio
+
+    loop = asyncio.get_running_loop()
+    default_handler = loop.default_exception_handler
+
+    def handler(_loop, context):
+        exc = context.get('exception')
+        message = str(context.get('message', ''))
+        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError)) and '_call_connection_lost' in message:
+            return
+        default_handler(context)
+
+    loop.set_exception_handler(handler)
+
+
+iconpath = app_paths.BASE_DIR / 'trends.png'
+
+if __name__ in {'__main__', '__mp_main__'}:
+    ui.run(
+        host='0.0.0.0',                  # приём подключений с других компьютеров
+        port=58154,
+        reload=False,                    # не перезапускать сервер при правке файлов
+        show=False,                      # не открывать браузер на машине сервера
+        # персональные данные хранятся в браузере пользователя (browser_storage),
+        # app.storage.user/tab не используются; secret оставлен на будущее
+        storage_secret='selected-user-payserver',
+        favicon=str(iconpath),
+        title='Информация о платежах',
+    )

@@ -3,25 +3,16 @@ import datetime
 from decimal import Decimal
 import employees
 import dialog_banner_page
+import session_state
 
 
-class banner_panel:
-
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
+class _BannerPanel:
+    """Панель баннеров одного сеанса: у каждого пользователя своя."""
 
     def __init__(self):
-        if not self._initialized:
-            self.connection = None
-            self._panel_refreshable = None
-            self._add_btn = None
-
-        self._initialized = True
+        self.connection = None
+        self._panel_refreshable = None
+        self._add_btn = None
 
     def refresh(self, msg='notice'):
         try:
@@ -247,3 +238,8 @@ class banner_panel:
         build_panel()
 
         return self.table
+
+
+def banner_panel() -> _BannerPanel:
+    """Панель баннеров текущего сеанса."""
+    return session_state.get('banner_panel', _BannerPanel)

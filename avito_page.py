@@ -3,24 +3,16 @@ import datetime
 from decimal import Decimal
 import employees
 import dialog_avito_page
+import session_state
 
-class avito_panel:
 
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
+class _AvitoPanel:
+    """Панель АВИТО одного сеанса: у каждого пользователя своя."""
 
     def __init__(self):
-        if not self._initialized:
-            self.connection = None
-            self._panel_refreshable = None
-            self._add_btn = None
-
-        self._initialized = True
+        self.connection = None
+        self._panel_refreshable = None
+        self._add_btn = None
 
     def refresh(self, msg='notice'):
         try:
@@ -241,3 +233,8 @@ class avito_panel:
         build_panel()
 
         return self.table
+
+
+def avito_panel() -> _AvitoPanel:
+    """Панель АВИТО текущего сеанса."""
+    return session_state.get('avito_panel', _AvitoPanel)

@@ -71,7 +71,22 @@ _edit_visible_data_lawyer = {
                 'USERS'    :0,
             }
 
+# роли пользователя по профилю (DICT_PROFILES: 1-Администратор, 2-Пользователь/Эксперт, 3-Юрист)
+_profile_roles = {
+    1: ('admin',),
+    2: ('expert',),
+    3: ('lawyer',),
+}
+
+
+def roles_for_profile(profile_id) -> list:
+    """Роли пользователя по его профилю (используются в UserRights)."""
+    return list(_profile_roles.get(profile_id, ()))
+
+
 def bit_is_set(n: int, i: int) -> bool:
+    if n is None:
+        return False
     return (n >> i) & 1 != 0
 
 def can_visible(value :str, profile_id :int):
@@ -130,15 +145,16 @@ def view_all(value :str, profile_id :int):
             list_param = _edit_visible_data_expert
         case 3:
             list_param = _edit_visible_data_lawyer
-        case list_param:
+        case _:
             list_param = {}
             result = False
             return result
 
     try:
-        result = bit_is_set(list_param.get(value), 0)
+        # Бит-1 - видимость данных всех пользователей (см. шапку файла)
+        result = bit_is_set(list_param.get(value), 1)
 
     except Exception as ex:
         print(f'Ошибка : {ex}')
-        
+
     return result

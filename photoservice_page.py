@@ -3,25 +3,17 @@ import datetime
 from decimal import Decimal
 import employees
 import dialog_photo_page
+import session_state
 
-class photoservice_panel:
 
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
+class _PhotoservicePanel:
+    """Панель фотоуслуг одного сеанса: у каждого пользователя своя."""
 
     def __init__(self):
-        if not self._initialized:
-            self.connection = None
-            self._panel_refreshable = None
-            self._add_btn = None
-            self.table = None
-
-        self._initialized = True
+        self.connection = None
+        self._panel_refreshable = None
+        self._add_btn = None
+        self.table = None
 
     def refresh(self, msg='notice'):
         if self.table is None:
@@ -246,3 +238,8 @@ class photoservice_panel:
         build_panel()
 
         return self.table
+
+
+def photoservice_panel() -> _PhotoservicePanel:
+    """Панель фотоуслуг текущего сеанса."""
+    return session_state.get('photoservice_panel', _PhotoservicePanel)

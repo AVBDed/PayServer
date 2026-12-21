@@ -1,4 +1,5 @@
-from nicegui import ui, app
+from nicegui import ui, app, context
+import browser_storage
 import forconnect
 import employees
 import dialog_ch_pwd
@@ -9,6 +10,12 @@ import photoservice_page
 import deals_page
 import draft_records_page
 import profiles_settings
+
+
+def logout_action():
+    """Выход из программы: сбрасываем авторизацию и права ТОЛЬКО этого сеанса."""
+    employees.logout()
+    ui.navigate.to('/')
 
 
 def common_info(user_id, conn):
@@ -72,7 +79,9 @@ def common_info(user_id, conn):
 
     table = ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom table-header-class=hidden')
 
-    ui.button('Сменить пароль', on_click=dialog_ch_pwd.change_password)
+    with ui.row().classes('items-center'):
+        ui.button('Сменить пароль', on_click=dialog_ch_pwd.change_password)
+        ui.button('Выйти', icon='logout', on_click=logout_action).props('flat')
 
     table.add_slot('body-cell-label', '''
         <q-td :props="props" :class="props.row.row_class">
@@ -86,11 +95,39 @@ def common_info(user_id, conn):
     ''')
 
 @ui.page('/main_page')
-def main_page():
-    visible_page = True
+async def main_page():
+    spinner = ui.spinner(size='lg').classes('absolute-center')
+
+    # вход и настройки хранятся на компьютере пользователя (localStorage браузера),
+    # поэтому сначала ждём подключение клиента и читаем их
+    await context.client.connected()
+    saved = await browser_storage.load()
+    spinner.delete()
+
+    employees_lst = employees.employees()
+    user_id = saved.get(browser_storage.AUTHORIZED_USER)
+
+    # сотрудник должен существовать и быть активным (status_id = 1)
+    active_ids = {t[0] for t in employees_lst.getimployeelist()}
+    if user_id not in active_ids:
+        employees.logout()          # забыть устаревший вход на этом компьютере
+        ui.navigate.to('/')
+        return
+
+    # восстановленный вход — в данные ЭТОГО сеанса (на компьютере уже сохранён)
+    employees_lst.set_autorized_user(user_id, persist=False)
+
     conn = forconnect.FirebirdConnection().get()
-    user_id = employees.employees().get_autorized_user()
-    user_profile = employees.employees().get_user_profile()
+    user_profile = employees_lst.get_user_profile()
+
+    # права ЭТОГО сеанса: пересчитываем при каждой загрузке страницы, поэтому
+    # они есть и после перехода с / на /main_page, и после F5
+    forconnect.UserRights.set(
+        user_id,
+        owner=user_id,
+        roles=profiles_settings.roles_for_profile(user_profile),
+        profile_id=user_profile,
+    )
 
     with ui.splitter(value=11).classes('w-full h-screen') as splitter:
         with splitter.before:
@@ -104,13 +141,17 @@ def main_page():
                 deposit = ui.tab('Задаток', icon='payments').set_visibility(profiles_settings.can_visible('DEPOSIT', user_profile))
                 deals = ui.tab('Объкты, сделки', icon='diversity_3').set_visibility(profiles_settings.can_visible('DEALS', user_profile))
                 users = ui.tab('Пользователи', icon='people').set_visibility(profiles_settings.can_visible('USERS', user_profile))
+                # print(profiles_settings.can_visible('USERS', user_profile), ' ', user_profile)
         with splitter.after:
             with ui.tab_panels(tabs, value=common).props('vertical').classes('w-full h-full'):
                 with ui.tab_panel(common):
                     common_info(user_id, conn)
                 with ui.tab_panel(rates) as rates_panel:
                     ui.label('Тарифы').classes('text-h4')
-                    rates_page.rate_panel().show_rate_panel(conn)
+                    rates_page.rate_panel().show_rate_panel(
+                        conn,
+                        only_actual=saved.get(browser_storage.RATES_ONLY_ACTUAL),
+                    )
                 with ui.tab_panel(balance) as balance_panel:
                     ui.label('Расчетка').classes('text-h4')
                     ui.label('Расчетные документы') # !!!!!

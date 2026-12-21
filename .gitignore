@@ -212,3 +212,6 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 MyComp.session.sql
+
+# локальные данные программы (хранилище NiceGUI, настройки)
+data/
