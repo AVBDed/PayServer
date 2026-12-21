@@ -53,7 +53,7 @@ def _load_data_by_id(connection, row_id):
                 'ID'            : -1,
                 'DATA_OF'       : datetime.datetime.now().date(),
                 'EMPLOYEE_ID'   : None,
-                'SORTSERVICE_ID': 1,
+                'SORTSERVICE_ID': None,
                 'ADDRESS'       : '',
                 'AMOUNT'        : 0,
                 'STATUS_PAY_ID' : None,

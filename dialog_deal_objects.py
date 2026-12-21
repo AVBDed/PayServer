@@ -104,9 +104,10 @@ def _load_data_by_id(connection, row_id):
                     'COMMENT'          : record[10],
                 }
 
-        return result
     finally:
         cur.close()
+
+    return result
 
 # ---------------------------------------------------------------------------
 # Диалог

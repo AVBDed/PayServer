@@ -63,7 +63,7 @@ def _load_data_by_id(connection, row_id):
                 'SUM_DEAL'       : 0,
                 'KV_SUM'         : 0,
                 'STATUS_REC_ID'  : 1,
-                'LAWYER_ID'      : 1,
+                'LAWYER_ID'      : 7,
                 'CLIENT_TYPE_ID' : 1,
                 'COMMENT'        : ''
             }
@@ -94,9 +94,10 @@ def _load_data_by_id(connection, row_id):
                     'COMMENT'        : record[11],
                 }
 
-        return result
     finally:
         cur.close()
+
+    return result
 
 # ---------------------------------------------------------------------------
 # Диалог

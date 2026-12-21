@@ -54,7 +54,7 @@ def _load_data_by_id(connection, row_id):
                 'DATA_OF'        : datetime.datetime.now().date(),
                 'EMPLOYEE_ID'    : None,
                 'NUM_OBJECT'     : '',
-                'SORT_SERVICE_ID': 1,
+                'SORT_SERVICE_ID': None,
                 'ADDRESS'        : '',
                 'NUMOFDAYS'      : 30,
                 'AMOUNT'         : 0,
@@ -86,9 +86,10 @@ def _load_data_by_id(connection, row_id):
                     'COMMENT'        : record[9],
                 }
 
-        return result
     finally:
         cur.close()
+
+    return result
 
 # ---------------------------------------------------------------------------
 # Диалог
@@ -165,7 +166,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ).props('dense hide-bottom-space').classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
-                ui.label('Сумма').classes('w-32 text-caption text-grey-8')
+                ui.label('Софинансирование рекламы').classes('w-32 text-caption text-grey-8')
                 amount_input = ui.input(
                     value=initial_sum,
                     validation={'Некорректное число': lambda v: control_transform.is_decimal(v)},

@@ -81,9 +81,11 @@ class banner_panel:
 
                 rows.append(row)
 
-            self.connection.commit()
         finally:
             cur.close()
+
+        self.connection.commit()
+
         return rows
 
     def on_add_row(self, e=None):

@@ -78,9 +78,10 @@ class draft_records_panel:
 
                 rows.append(row)
 
-            self.connection.commit()
         finally:
             cur.close()
+
+        self.connection.commit()
         return rows
 
     def on_add_row(self, e=None):
@@ -122,6 +123,7 @@ class draft_records_panel:
         cur = self.connection.cursor()
         cur.execute("SELECT RESCODE FROM DELETE_DRAFT_RECORDS(?, ?)", [row_id, employees.employees().get_autorized_user()])
         record = cur.fetchone()
+        cur.close()
         self.connection.commit()
         self.refresh('delete_notice')
 
@@ -177,7 +179,7 @@ class draft_records_panel:
                 background-color: #FFA500 !important;
             }
             .row-green > td {
-                background-color: #3CB371 !important;
+                background-color: #C8EEC8 !important;
             }
             </style>
             ''', shared=True)

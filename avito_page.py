@@ -78,9 +78,10 @@ class avito_panel:
 
                 rows.append(row)
 
-            self.connection.commit()
         finally:
             cur.close()
+
+        self.connection.commit()
         return rows
 
     def on_add_row(self, e=None):
@@ -122,8 +123,9 @@ class avito_panel:
         cur = self.connection.cursor()
         cur.execute("select RESCODE from DELETE_AVITO(?, ?)", [row_id, employees.employees().get_autorized_user()])
         record = cur.fetchone()
-        self.connection.commit()
         self.refresh('delete_notice')
+        cur.close()
+        self.connection.commit()
 
     def on_delete_row(self, e):
         """Обработчик кнопки «Удалить» на строке."""
@@ -177,7 +179,7 @@ class avito_panel:
                 background-color: #FFA500 !important;
             }
             .row-green > td {
-                background-color: #3CB371 !important;
+                background-color: #C8EEC8 !important;
             }
             </style>
             ''', shared=True)

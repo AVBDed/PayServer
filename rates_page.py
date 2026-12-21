@@ -154,7 +154,7 @@ class rate_panel:
                 z-index: 5;
             }
             .row-green > td {
-                background-color: #3CB371 !important;
+                background-color: #C8EEC8 !important;
             }
             </style>
             ''', shared=True)

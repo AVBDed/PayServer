@@ -128,11 +128,11 @@ class photoservice_panel:
                 [row_id, employees.employees().get_autorized_user()]
             )
             cur.fetchone() # посмотреть как можно анализировать результат удаления
+            self.connection.commit()
 
         finally:
             cur.close()
 
-        self.connection.commit()
         self.refresh('delete_notice')
 
     def on_delete_row(self, e):
@@ -186,7 +186,7 @@ class photoservice_panel:
                 background-color: #FFA500 !important;
             }
             .row-green > td {
-                background-color: #3CB371 !important;
+                background-color: #C8EEC8 !important;
             }
             </style>
             ''', shared=True)

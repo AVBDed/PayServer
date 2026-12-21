@@ -11,4 +11,3 @@ def _load_dict(
         return [(r[0], r[1]) for r in cur.fetchall()]
     finally:
         cur.close()
-

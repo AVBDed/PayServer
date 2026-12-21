@@ -51,4 +51,5 @@ if __name__ == '__main__':
     for row in rows:
         print(row[1])
 
+    cur.close()
     _connection.close()
