@@ -4,6 +4,7 @@ from decimal import Decimal
 import employees
 import dialog_banner_page
 import session_state
+import profiles_settings
 
 
 class _BannerPanel:
@@ -13,6 +14,7 @@ class _BannerPanel:
         self.connection = None
         self._panel_refreshable = None
         self._add_btn = None
+        self._can_edit = profiles_settings.can_edit('BANNER', employees.employees().get_user_profile())
 
     def refresh(self, msg='notice'):
         try:
@@ -80,6 +82,9 @@ class _BannerPanel:
         return rows
 
     def on_add_row(self, e=None):
+        if not self._can_edit:
+            ui.notify('Создание записи запрещено', type='negative')
+            return
         try:
             def _after_create(result):
                 if result in ('saved', 'created'):
@@ -96,6 +101,9 @@ class _BannerPanel:
 
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
+        if not self._can_edit:
+            ui.notify('Редактирование записи запрещено', type='negative')
+            return
         try:
             row_id = e.args
             if isinstance(row_id, (list, tuple)):
@@ -127,6 +135,9 @@ class _BannerPanel:
 
     def on_delete_row(self, e):
         """Обработчик кнопки «Удалить» на строке."""
+        if not self._can_edit:
+            ui.notify('Удаление записи запрещено', type='negative')
+            return
         row_id = e.args
         with self.table:
             with ui.dialog() as dialog, ui.card():

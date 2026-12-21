@@ -5,7 +5,7 @@ import browser_storage
 import dialog_edit_rates
 import employees
 import session_state
-
+import profiles_settings
 
 class _RatePanel:
     """Панель тарифов одного сеанса: у каждого пользователя своя."""
@@ -14,6 +14,7 @@ class _RatePanel:
         self.connection = None
         self.state = {'only_actual': False}
         self._panel_refreshable = None
+        self._can_edit = profiles_settings.can_edit('RATES', employees.employees().get_user_profile())
 
     def refresh(self, msg='notice'):
         try:
@@ -74,6 +75,9 @@ class _RatePanel:
 
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
+        if not self._can_edit:
+            ui.notify('Редактирование записи запрещено', type='negative')
+            return
         try:
             row_id = e.args
             if isinstance(row_id, (list, tuple)):
@@ -102,6 +106,9 @@ class _RatePanel:
 
     def on_delete_row(self, e):
         """Обработчик кнопки «Удалить» на строке."""
+        if not self._can_edit:
+            ui.notify('Удаление записи запрещено', type='negative')
+            return
         row_id = e.args
         with self.table:            
             with ui.dialog() as dialog, ui.card():

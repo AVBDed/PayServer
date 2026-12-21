@@ -117,18 +117,18 @@ def can_edit(value :str, profile_id :int):
 
     match profile_id:
         case 1:
-            list_param = _edit_visible_data_admin
+            param_list = _edit_visible_data_admin
         case 2:
-            list_param = _edit_visible_data_expert
+            param_list = _edit_visible_data_expert
         case 3:
-            list_param = _edit_visible_data_lawyer
+            param_list = _edit_visible_data_lawyer
         case _:
-            list_param = {}
+            param_list = {}
             result = False
             return result
 
     try:
-        result = bit_is_set(list_param.get(value), 0)
+        result = bit_is_set(param_list.get(value), 0)
 
     except Exception as ex:
         print(f'Ошибка : {ex}')
@@ -140,19 +140,19 @@ def view_all(value :str, profile_id :int):
 
     match profile_id:
         case 1:
-            list_param = _edit_visible_data_admin
+            param_list = _edit_visible_data_admin
         case 2:
-            list_param = _edit_visible_data_expert
+            param_list = _edit_visible_data_expert
         case 3:
-            list_param = _edit_visible_data_lawyer
+            param_list = _edit_visible_data_lawyer
         case _:
-            list_param = {}
+            param_list = {}
             result = False
             return result
 
     try:
         # Бит-1 - видимость данных всех пользователей (см. шапку файла)
-        result = bit_is_set(list_param.get(value), 1)
+        result = bit_is_set(param_list.get(value), 1)
 
     except Exception as ex:
         print(f'Ошибка : {ex}')
