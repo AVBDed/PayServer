@@ -28,6 +28,39 @@ def session_id() -> str:
     return getattr(client, 'id', None) or 'no-client'
 
 
+def client_ip(client=None) -> str:
+    """IP клиента, учитывая возможный обратный прокси, или 'unknown'.
+
+    client можно передать явно (например, на странице входа, где он уже есть);
+    если не передан — берётся клиент текущего сеанса.
+    """
+    if client is None:
+        client = current_client()
+    if client is None:
+        return 'unknown'
+
+    try:
+        request = client.request
+    except Exception:
+        request = None            # запроса нет (например, клиент без соединения)
+
+    if request is not None:
+        try:
+            xff = request.headers.get('x-forwarded-for')
+            if xff:
+                return xff.split(',')[0].strip()
+            xri = request.headers.get('x-real-ip')
+            if xri:
+                return xri.strip()
+        except Exception:
+            pass
+
+    try:
+        return client.ip or 'unknown'
+    except Exception:
+        return 'unknown'
+
+
 def _storage():
     client = current_client()
     return getattr(client, 'storage', None) if client is not None else None

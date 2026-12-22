@@ -1,3 +1,4 @@
+import logging
 import threading
 import time
 
@@ -6,6 +7,8 @@ import bcrypt
 import browser_storage
 import forconnect
 import session_state
+
+log = logging.getLogger('payserver')
 
 id_pos = 0
 pswd_pos = 1
@@ -79,8 +82,17 @@ class _Employees:
 
     def logout(self):
         """Забыть авторизацию: следующий вход должен быть снова с паролем."""
+        user_id = self.autorized_user
         self.autorized_user = None
         self.user_profile = None
+
+        # дата выхода в БД — только если в этом сеансе кто-то был авторизован
+        if user_id is not None:
+            try:
+                self.SetLastDisconnectDate(user_id, session_state.client_ip())
+            except Exception as ex:
+                log.warning(f'Не удалось записать дату выхода сотрудника {user_id}: {ex}')
+
         _write_auth_user(None)
 
     def get_user_profile(self) -> int:

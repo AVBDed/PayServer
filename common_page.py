@@ -10,6 +10,7 @@ import photoservice_page
 import deals_page
 import draft_records_page
 import profiles_settings
+import employee_page
 
 
 def logout_action():
@@ -172,6 +173,7 @@ async def main_page():
                     deals_page.deals_objects_panel().show_deal_objects_panel(conn)
                 with ui.tab_panel(users) as users_panel:
                     ui.label('Список пользователей').classes('text-h4')
+                    employee_page.users_panel().show_employee_panel(conn)
                 rates_panel.set_visibility(profiles_settings.can_visible('RATES', user_profile))
                 balance_panel.set_visibility(profiles_settings.can_visible('BALANCE', user_profile))
                 avito_panel.set_visibility(profiles_settings.can_visible('AVITO', user_profile))

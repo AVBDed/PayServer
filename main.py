@@ -7,22 +7,12 @@ import common_page
 import employees
 import forconnect
 import profiles_settings
+import session_state
 
 
 def get_client_ip(client: Client) -> str:
     """Возвращает реальный IP клиента, учитывая возможный обратный прокси."""
-    try:
-        if client.request is not None:
-            xff = client.request.headers.get('x-forwarded-for')
-            if xff:
-                return xff.split(',')[0].strip()
-            xri = client.request.headers.get('x-real-ip')
-            if xri:
-                return xri.strip()
-    except Exception:
-        pass
-
-    return client.ip or 'unknown'
+    return session_state.client_ip(client)
 
 
 @ui.page('/')
