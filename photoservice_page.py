@@ -82,19 +82,20 @@ class _PhotoservicePanel:
         if not self._can_edit:
             ui.notify('Создание записи запрещено', type='negative')
             return
-            try:
-                def _after_create(result):
-                    if result in ('saved', 'created'):
-                        if self._panel_refreshable is not None:
-                            self._panel_refreshable.refresh()
-                        else:
-                            self.refresh(msg='no_notice')
 
-                dialog_photo_page.edit_insert_photoservice(
-                    self.connection, -1, on_close=_after_create
-                )
-            except Exception as ex:
-                ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
+        try:
+            def _after_create(result):
+                if result in ('saved', 'created'):
+                    if self._panel_refreshable is not None:
+                        self._panel_refreshable.refresh()
+                    else:
+                        self.refresh(msg='no_notice')
+
+            dialog_photo_page.edit_insert_photoservice(
+                self.connection, -1, on_close=_after_create
+            )
+        except Exception as ex:
+            ui.notify(f'Ошибка открытия редактора: {ex}', type='negative')
 
     def on_edit_row(self, e):
         """Обработчик кнопки «Редактировать» на строке."""
@@ -185,7 +186,7 @@ class _PhotoservicePanel:
                 z-index: 5;
             }
             .row-orange > td {
-                background-color: #FFA500 !important;
+                background-color: #FFD995 !important;
             }
             .row-green > td {
                 background-color: #C8EEC8 !important;

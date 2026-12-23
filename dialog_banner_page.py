@@ -123,7 +123,8 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, on_clo
                 ui.label('Эксперт').classes('w-32 text-caption text-grey-8')
                 expert_select = ui.select(
                     options=employees_options,
-                    value=data.get('EMPLOYEE_ID'),
+                    value=(data.get('EMPLOYEE_ID')
+                           if data.get('EMPLOYEE_ID') is not None else next(iter(employees_options))),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -144,7 +145,8 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, on_clo
                 ui.label('состояние').classes('w-32 text-caption text-grey-8')
                 status_pay_select = ui.select(
                     options=status_pay_options,
-                    value=data.get('STATUS_PAY_ID') or 1,
+                    value=(data.get('STATUS_PAY_ID')
+                           if data.get('STATUS_PAY_ID') is not None else next(iter(status_pay_options))),
                     with_input=True,
                 ).classes('flex-1')
 

@@ -133,7 +133,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 expert_select = ui.select(
                     options=employees_options,
                     value=(data.get('EMPLOYEE_ID')
-                           if data.get('EMPLOYEE_ID') is not None else 1),
+                           if data.get('EMPLOYEE_ID') is not None else next(iter(employees_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -148,7 +148,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 sort_service_select = ui.select(
                     options=sort_service_options,
                     value=(data.get('SORT_SERVICE_ID')
-                           if data.get('SORT_SERVICE_ID') is not None else 1),
+                           if data.get('SORT_SERVICE_ID') is not None else next(iter(sort_service_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -177,7 +177,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 status_pay_select = ui.select(
                     options=status_pay_options,
                     value=(data.get('STATUS_ID')
-                           if data.get('STATUS_ID') is not None else 1),
+                           if data.get('STATUS_ID') is not None else next(iter(status_pay_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 

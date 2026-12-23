@@ -135,7 +135,7 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
                 office_select = ui.select(
                     options=office_options,
                     value=(data.get('OFFICE_ID')
-                           if data.get('OFFICE_ID') is not None else 1),
+                           if data.get('OFFICE_ID') is not None else next(iter(office_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -144,7 +144,7 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
                 status_employee_select = ui.select(
                     options=status_employee_options,
                     value=(data.get('STATUS_ID')
-                           if data.get('STATUS_ID') is not None else 1),
+                           if data.get('STATUS_ID') is not None else next(iter(status_employee_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -160,7 +160,7 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
                 profiles_select = ui.select(
                     options=profiles_options,
                     value=(data.get('PROFILE_ID')
-                           if data.get('PROFILE_ID') is not None else 1),
+                           if data.get('PROFILE_ID') is not None else next(iter(profiles_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 

@@ -142,7 +142,7 @@ class _UsersPanel:
                 z-index: 5;
             }
             .row-orange > td {
-                background-color: #FFA500 !important;
+                background-color: #FFD995 !important;
             }
             .row-green > td {
                 background-color: #C8EEC8 !important;

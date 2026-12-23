@@ -170,7 +170,7 @@ def _build_edit_dialog(connection, data, status_dict, on_close=None):
                 status_select = ui.select(
                     options=status_options,
                     value=(data.get('STATUS_ID')
-                           if data.get('STATUS_ID') is not None else 1),
+                           if data.get('STATUS_ID') is not None else next(iter(status_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 

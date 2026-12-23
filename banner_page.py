@@ -185,7 +185,7 @@ class _BannerPanel:
                 z-index: 5;
             }
             .row-orange > td {
-                background-color: #FFA500 !important;
+                background-color: #FFD995 !important;
             }
             .row-green > td {
                 background-color: #3CB371 !important;

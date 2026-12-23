@@ -107,7 +107,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 rates_select = ui.select(
                     options=rates_options,
                     value=(data.get('RATES_ID')
-                           if data.get('RATES_ID') is not None else 1),
+                           if data.get('RATES_ID') is not None else next(iter(rates_options))),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -116,7 +116,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                 rates_sort_select = ui.select(
                     options=rate_sort_options,
                     value=(data.get('RATES_SORT_ID')
-                           if data.get('RATES_SORT_ID') is not None else 1),
+                           if data.get('RATES_SORT_ID') is not None else next(iter(rate_sort_options))),
                     with_input=True,
                 ).classes('flex-1')
 

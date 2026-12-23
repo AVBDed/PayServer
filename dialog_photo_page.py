@@ -135,8 +135,8 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 ui.label('Вид').classes('w-32 text-caption text-grey-8')
                 sort_service_select = ui.select(
                     options=sort_service_options,
-                    value=(data.get('SORTSERVICE_ID') or 1
-                           if data.get('SORTSERVICE_ID') is not None else 1),
+                    value=(data.get('SORTSERVICE_ID')
+                           if data.get('SORTSERVICE_ID') is not None else next(iter(sort_service_options))),
                     with_input=True,
                 ).classes('flex-1')
 
@@ -158,7 +158,7 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
                 status_pay_select = ui.select(
                     options=status_pay_options,
                     value=(data.get('STATUS_PAY_ID')
-                           if data.get('STATUS_PAY_ID') is not None else 1),
+                           if data.get('STATUS_PAY_ID') is not None else next(iter(status_pay_options))),
                     with_input=True,
                 ).classes('flex-1')
 

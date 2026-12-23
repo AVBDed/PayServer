@@ -3,12 +3,13 @@ import browser_storage
 import forconnect
 import employees
 import dialog_ch_pwd
-import rates_page
 import avito_page
 import banner_page
-import photoservice_page
+import balance_page
 import deals_page
 import draft_records_page
+import photoservice_page
+import rates_page
 import profiles_settings
 import employee_page
 
@@ -155,7 +156,7 @@ async def main_page():
                     )
                 with ui.tab_panel(balance) as balance_panel:
                     ui.label('Расчетка').classes('text-h4')
-                    ui.label('Расчетные документы') # !!!!!
+                    balance_page.balance_panel().show_balance_panel(conn)
                 with ui.tab_panel(avito) as avito_panel:
                     ui.label('Авито').classes('text-h4')
                     avito_page.avito_panel().show_avito_panel(conn)

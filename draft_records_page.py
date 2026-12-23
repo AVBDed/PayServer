@@ -120,7 +120,7 @@ class _DraftRecordsPanel:
 
     def _delete_row(self, row_id):
         cur = self.connection.cursor()
-        cur.execute("SELECT RESCODE FROM DELETE_DRAFT_RECORDS(?, ?)", [row_id, employees.employees().get_autorized_user()])
+        cur.execute("SELECT RESCODE FROM DELETE_DRAFT_RECORD(?, ?)", [row_id, employees.employees().get_autorized_user()])
         record = cur.fetchone()
         cur.close()
         self.connection.commit()
@@ -178,7 +178,7 @@ class _DraftRecordsPanel:
                 z-index: 5;
             }
             .row-orange > td {
-                background-color: #FFA500 !important;
+                background-color: #FFD995 !important;
             }
             .row-green > td {
                 background-color: #C8EEC8 !important;

@@ -144,7 +144,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                 expert_select = ui.select(
                     options=employees_options,
                     value=(data.get('EMPLOYEE_ID')
-                           if data.get('EMPLOYEE_ID') is not None else 1),
+                           if data.get('EMPLOYEE_ID') is not None else next(iter(employees_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -165,7 +165,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                 sortservece_select = ui.select(
                     options=sortservece_options,
                     value=(data.get('OBJECT_TYPE_ID')
-                           if data.get('OBJECT_TYPE_ID') is not None else 1),
+                           if data.get('OBJECT_TYPE_ID') is not None else next(iter(sortservece_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -188,7 +188,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                 status_rec_select = ui.select(
                     options=status_rec_options,
                     value=(data.get('STATUS_REC_ID')
-                           if data.get('STATUS_REC_ID') is not None else 1),
+                           if data.get('STATUS_REC_ID') is not None else next(iter(status_rec_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -197,7 +197,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                 lawyer_select = ui.select(
                     options=lawyer_options,
                     value=(data.get('LAWYER_ID')
-                           if data.get('LAWYER_ID') is not None else 1),
+                           if data.get('LAWYER_ID') is not None else next(iter(lawyer_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
@@ -206,7 +206,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                 client_type_select = ui.select(
                     options=client_type_options,
                     value=(data.get('CLIENT_TYPE_ID')
-                           if data.get('CLIENT_TYPE_ID') is not None else 1),
+                           if data.get('CLIENT_TYPE_ID') is not None else next(iter(client_type_options))),
                     with_input=True,
                 ).props('dense hide-bottom-space').classes('flex-1')
 

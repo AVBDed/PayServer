@@ -17,6 +17,7 @@ def autorization_action(employees_lst, selected_key: str, pswd_entred: str, clie
         employees_lst.SetLastConnectDate(employee_id, client_ip)
         employees_lst.set_autorized_user(employee_id)
         ui.notify(f"Авторизация успешна: id: {employee_id}, пользователь: {fullname} (IP: {client_ip})")
+        print(f"Авторизация успешна: id: {employee_id}, пользователь: {fullname} (IP: {client_ip})")
         b = True
     else:
         if client_ip == '127.0.0.1':
