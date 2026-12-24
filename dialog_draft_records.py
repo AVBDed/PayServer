@@ -52,11 +52,16 @@ def _load_data_by_id(connection, row_id):
     """Читает одну запись по ID."""
     cur = connection.cursor()
     try:
+        if employees.employees().get_user_profile()==1:
+            _imployee_id = None
+        else:
+            _imployee_id = employees.employees().get_autorized_user()
+
         if row_id==-1:
             result = {
                 'ID'             : -1,
                 'DATA_OF'        : datetime.datetime.now().date(),
-                'EMPLOYEE_ID'    : None,
+                'EMPLOYEE_ID'    : _imployee_id,
                 'NUM_OBJECT'     : '',
                 'ADDRESS'        : '',
                 'OBJECT_TYPE_ID' : 1,
@@ -117,6 +122,11 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
     with ui.dialog() as dialog, ui.card().classes('w-[600px]'):
         state = {'closed': False}
 
+        if employees.employees().get_user_profile()==1:
+            readonly_condition = ''
+        else:
+            readonly_condition = ' readonly'
+
         def _finish(result):
             if not state['closed']:
                 state['closed'] = True
@@ -146,7 +156,7 @@ def _build_edit_dialog(connection, data, employees_dict, sortservece_dict, statu
                     value=(data.get('EMPLOYEE_ID')
                            if data.get('EMPLOYEE_ID') is not None else next(iter(employees_options))),
                     with_input=True,
-                ).props('dense hide-bottom-space').classes('flex-1')
+                ).props('dense hide-bottom-space'+readonly_condition).classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
                 ui.label('номер объекта').classes('w-32 text-caption text-grey-8')

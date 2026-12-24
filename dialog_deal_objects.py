@@ -44,6 +44,12 @@ def _load_data_by_id(connection, row_id):
     """Читает одну запись по ID."""
     cur = connection.cursor()
     try:
+        # возможно далее потребуется
+        if employees.employees().get_user_profile()==1:
+            _imployee_id = None
+        else:
+            _imployee_id = employees.employees().get_autorized_user()
+
         if row_id==-1:
             result = {
                 'ID'               : -1,

@@ -51,7 +51,6 @@ def _load_data_by_id(connection, row_id):
         if row_id==-1:
             result = {
                 'ID'             : -1,
-                'DATA_OF'        : datetime.datetime.now().date(),
                 'FULLNAME'       : '',
                 'OFFICE_ID'      : None,
                 'STATUS_ID'      : None,
@@ -60,7 +59,7 @@ def _load_data_by_id(connection, row_id):
             }
         else:
             cur.execute("""
-                SELECT ID, CREATEDATE, FULLNAME, OFFICE_ID, STATUS_ID, PERCENT_PAY, PROFILE_ID
+                SELECT ID, FULLNAME, OFFICE_ID, STATUS_ID, PERCENT_PAY, PROFILE_ID
                     FROM EMPLOYEES
                     WHERE ID = ?
             """, [row_id])
@@ -70,12 +69,11 @@ def _load_data_by_id(connection, row_id):
             else:
                 result = {
                     'ID'             : record[0],
-                    'DATA_OF'        : record[1],
-                    'FULLNAME'       : record[2],
-                    'OFFICE_ID'      : record[3],
-                    'STATUS_ID'      : record[4],
-                    'PERCENT_PAY'    : record[5],
-                    'PROFILE_ID'     : record[6],
+                    'FULLNAME'       : record[1],
+                    'OFFICE_ID'      : record[2],
+                    'STATUS_ID'      : record[3],
+                    'PERCENT_PAY'    : record[4],
+                    'PROFILE_ID'     : record[5],
                 }
 
     finally:
@@ -93,7 +91,6 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
     status_employee_options = {r[0]: r[1] for r in status_employee_dict}
     profiles_options = {r[0]: r[1] for r in profiles_dict}
 
-    initial_date = control_transform.to_date(data.get('DATA_OF'))
     initial_percent = control_transform.to_decimal_str(data.get('PERCENT_PAY'))
 
     with ui.dialog() as dialog, ui.card().classes('w-[600px]'):
@@ -118,11 +115,6 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
             .classes('text-h6 q-mb-md')
 
         with ui.column().classes('w-full q-gutter-xs'):
-            with ui.row().classes('w-full items-center'):
-                ui.label('Дата').classes('w-32 text-caption text-grey-8')
-                date_input = ui.input(
-                    value=initial_date.strftime('%d.%m.%Y') if initial_date else ''
-                ).props('mask="##.##.####" dense hide-bottom-space').classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
                 ui.label('Ф.И.О.').classes('w-32 text-caption text-grey-8')
@@ -156,7 +148,7 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
                 ).props('dense hide-bottom-space').classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
-                ui.label('состояние').classes('w-32 text-caption text-grey-8')
+                ui.label('Профиль').classes('w-32 text-caption text-grey-8')
                 profiles_select = ui.select(
                     options=profiles_options,
                     value=(data.get('PROFILE_ID')
@@ -171,7 +163,6 @@ def _build_edit_dialog(connection, data, office_dict, status_employee_dict, prof
                 _save_data(
                     connection, data['ID'],
                     {
-                        'DATA_OF'        : date_input.value,
                         'FULLNAME'       : fullname_input.value,
                         'OFFICE_ID'      : office_select.value,
                         'STATUS_ID'      : status_employee_select.value,
@@ -194,11 +185,6 @@ def _save_data(connection, row_id, values, finish=None):
     finish(result): result = 'saved' | 'created'.
     При ошибке finish НЕ вызывается — диалог остаётся открытым.
     """
-    date_val = control_transform.parse_date(values['DATA_OF'])
-    if date_val is None:
-        ui.notify('Некорректная дата (ожидается дд.мм.гггг)', type='negative')
-        return
-
     if values['OFFICE_ID'] is None:
         ui.notify('Не указан офис', type='negative')
         return
@@ -229,10 +215,9 @@ def _save_data(connection, row_id, values, finish=None):
     cur = connection.cursor()
     try:
         cur.execute(
-            " SELECT RES_CODE FROM SAVE_EMPLOYEE(?, ?, ?, ?, ?, ?, ?, ?)",
+            " SELECT RES_CODE FROM SAVE_EMPLOYEE(?, ?, ?, ?, ?, ?, ?)",
             [
                 row_id,
-                date_val,
                 values['FULLNAME'],
                 values['OFFICE_ID'],
                 values['STATUS_ID'],

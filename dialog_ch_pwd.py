@@ -32,7 +32,7 @@ def change_password():
 
         def submit():
             if input_pwd1.value == input_pwd2.value:
-                ui.notify(f'Пароли совпадают')
+                ui.notify(f'Пароли совпадают. Пароль изменен')
                 employees.employees().save_pwds_autorized_user(input_pwd1.value)
             else:
                 ui.notify(f'Пароли НЕ совпадают!')
