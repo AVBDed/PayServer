@@ -45,7 +45,9 @@ class _RatePanel:
         cur = self.connection.cursor()
         try:
             cur.execute("""
-                SELECT ID, DATA_OF, RATES_ID, RATE_MEAN, RATE_SORT_ID, RATE_SORT, RATE_SUM, STATUS_RATE, STATUS_ID, COMMENT
+                SELECT
+                    ID, DATA_OF, RATES_ID, RATE_MEAN, RATE_SORT_ID, RATE_SORT, RATE_SUM, CO_FINANCING,
+                    STATUS_RATE, STATUS_ID, COMMENT
                 FROM GET_DATA_RATES(?)
             """, [int(only_actual)])
             field_names = [d[0].upper() for d in cur.description]
@@ -62,7 +64,7 @@ class _RatePanel:
 
                 if isinstance(row.get('DATA_OF'), (datetime.date, datetime.datetime)):
                     row['DATA_OF'] = row['DATA_OF'].strftime('%d.%m.%Y')
-                for num_field in ('RATE_MEAN', 'RATE_SUM'):
+                for num_field in ('RATE_MEAN', 'RATE_SUM', 'CO_FINANCING'):
                     val = row.get(num_field)
                     if isinstance(val, Decimal):
                         row[num_field] = f"{val:.2f}"
@@ -170,6 +172,7 @@ class _RatePanel:
                 {'name': 'RATE_MEAN',   'label': 'Тариф',        'field': 'RATE_MEAN',   'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'RATE_SORT',   'label': 'Наименование', 'field': 'RATE_SORT',   'align': 'left',   'sortable': True, 'style': 'width: 17%', 'headerStyle': 'width: 17%'},
                 {'name': 'RATE_SUM',    'label': 'Сумма',        'field': 'RATE_SUM',    'align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
+                {'name': 'CO_FINANCING','label': 'Софинанс',     'field': 'CO_FINANCING','align': 'right',  'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'STATUS_RATE', 'label': 'Статус',       'field': 'STATUS_RATE', 'align': 'left',   'sortable': True, 'style': 'width: 10%', 'headerStyle': 'width: 10%'},
                 {'name': 'COMMENT',     'label': 'Комментарий',  'field': 'COMMENT',     'align': 'left',   'sortable': True, 'style': 'width: 44%', 'headerStyle': 'width: 44%'},
             ]
@@ -227,4 +230,3 @@ class _RatePanel:
 def rate_panel() -> _RatePanel:
     """Панель тарифов текущего сеанса."""
     return session_state.get('rates_panel', _RatePanel)
-    

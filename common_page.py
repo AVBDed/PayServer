@@ -12,6 +12,10 @@ import photoservice_page
 import rates_page
 import profiles_settings
 import employee_page
+from dict_utils import _load_dict
+
+# справочник сотрудников (ID, FULLNAME) — как в dialog_avito_page.py
+DICT_EMPLOYEES = 'EMPLOYEES'
 
 
 def logout_action():
@@ -20,25 +24,20 @@ def logout_action():
     ui.navigate.to('/')
 
 
-def common_info(user_id, conn):
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT  EMPLOYEE_NAME, OFFICE_NAME, PERCENT_PAY, ISSUED_AMOUNT,"
-                "        AVITO_SUM, PHOTOGRAPHER_SUM, BANNER_SUM, AMOUNT_TOTAL"
-                "    FROM GET_COMMON_INFO(?)", [user_id]
-            )
-            raw_rows = cur.fetchall()
-            cur.close()
-            conn.commit()
-    except Exception as e:
-        ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
-        raw_rows = []
+def _common_rows(conn, user_id):
+    """Показатели сотрудника user_id для таблиц «Главная».
 
+    :return: (строки верхней таблицы, строки нижней таблицы, текст ошибки или None)
+    """
     col_labels = ['Сотрудник', 'Офис', 'Мотивация', 'Софинансирование',
                     'АВИТО', 'Фотограф', 'Баннер', 'Итого к возмещению']
     col_names  = ['employee_name', 'office_name', 'percent_pay', 'issued_amount',
                     'avito_sum', 'photographer_sum', 'banner_sum', 'amount_total']
+    # верхняя таблица — только «Сотрудник» и «Офис», остальное — в нижней
+    top_labels = ('Сотрудник', 'Офис')
+
+    error = None
+    raw = None
     try:
         with conn.cursor() as cur:
             cur.execute(
@@ -50,17 +49,10 @@ def common_info(user_id, conn):
             cur.close()
             conn.commit()
     except Exception as e:
-        ui.label(f'Ошибка загрузки данных: {e}').classes('text-negative')
-        raw = None
+        error = f'Ошибка загрузки данных: {e}'
 
-    columns = [
-        {'name': 'label', 'label': 'Показатель', 'field': 'label',
-        'align': 'left',  'style': 'width: 220px', 'headerStyle': 'width: 220px'},
-        {'name': 'value', 'label': 'Значение',   'field': 'value',
-        'align': 'right', 'style': 'width: 200px', 'headerStyle': 'width: 200px'},
-    ]
-
-    rows = []
+    rows_top = []
+    rows_bottom = []
     if raw is not None:
         for name, label in zip(col_names, col_labels):
             idx = col_names.index(name)
@@ -73,28 +65,89 @@ def common_info(user_id, conn):
             else:
                 row_class = ''
 
-            rows.append({
+            row = {
                 'label': label,
                 'value': raw[idx],
                 'row_class': row_class,
-            })
+            }
+            if label in top_labels:
+                rows_top.append(row)
+            else:
+                rows_bottom.append(row)
 
-    table = ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom table-header-class=hidden')
+    return rows_top, rows_bottom, error
 
-    with ui.row().classes('items-center'):
-        ui.button('Сменить пароль', on_click=dialog_ch_pwd.change_password)
-        ui.button('Выйти', icon='logout', on_click=logout_action).props('flat')
 
-    table.add_slot('body-cell-label', '''
-        <q-td :props="props" :class="props.row.row_class">
-            {{ props.value }}
-        </q-td>
-    ''')
-    table.add_slot('body-cell-value', '''
-        <q-td :props="props" :class="props.row.row_class">
-            {{ props.value }}
-        </q-td>
-    ''')
+def common_info(user_id, conn):
+
+    columns = [
+        {'name': 'label', 'label': 'Показатель', 'field': 'label',
+        'align': 'left',  'style': 'width: 220px', 'headerStyle': 'width: 220px'},
+        {'name': 'value', 'label': 'Значение',   'field': 'value',
+        'align': 'right', 'style': 'width: 200px', 'headerStyle': 'width: 200px'},
+    ]
+
+    # список сотрудников — как в dialog_avito_page.py: справочник EMPLOYEES,
+    # только активные (STATUS_ID=1)
+    employees_dict = _load_dict(conn, DICT_EMPLOYEES, 'id', 'fullname', 'WHERE STATUS_ID=1')
+    employees_options = {r[0]: r[1] for r in employees_dict}
+
+    selected_id = user_id if user_id in employees_options else next(iter(employees_options), user_id)
+    rows_top, rows_bottom, error = _common_rows(conn, selected_id)
+
+    def make_table(rows):
+        table = ui.table(columns=columns, rows=rows, row_key='label').classes('w-full').props('hide-bottom table-header-class=hidden')
+        table.add_slot('body-cell-label', '''
+            <q-td :props="props" :class="props.row.row_class">
+                {{ props.value }}
+            </q-td>
+        ''')
+        table.add_slot('body-cell-value', '''
+            <q-td :props="props" :class="props.row.row_class">
+                {{ props.value }}
+            </q-td>
+        ''')
+        return table
+
+    # верхняя часть — у верха страницы, вторая таблица с кнопками — у низа
+    with ui.column().classes('w-full h-full'):
+        def on_employee_change(e):
+            """Выбран другой сотрудник — пересчитываем обе таблицы."""
+            if e.value is None or e.value not in employees_options:
+                return
+            new_top, new_bottom, err = _common_rows(conn, e.value)
+            if err:
+                ui.notify(err, type='negative')
+                return
+            top_table.rows = new_top
+            bottom_table.rows = new_bottom
+            top_table.update()
+            bottom_table.update()
+
+        # список пользователей — над первой таблицей
+
+        if employees.employees().get_user_profile()==1:
+            with ui.row().classes('w-full items-center'):
+                ui.label('Сотрудник').classes('w-32 text-caption text-grey-8')
+                ui.select(
+                    options=employees_options,
+                    value=selected_id,
+                    with_input=True,
+                    on_change=on_employee_change,
+                ).props('dense hide-bottom-space').classes('flex-1')
+
+        if error:
+            ui.label(error).classes('text-negative')
+
+        top_table = make_table(rows_top)
+
+        with ui.column().classes('w-full mt-auto'):
+            bottom_table = make_table(rows_bottom)
+
+            # кнопки — под второй таблицей, справа
+            with ui.row().classes('w-full items-center justify-end'):
+                ui.button('Сменить пароль', on_click=dialog_ch_pwd.change_password)
+                ui.button('Выйти', icon='logout', on_click=logout_action).props('flat')
 
 @ui.page('/main_page')
 async def main_page():
@@ -146,7 +199,8 @@ async def main_page():
                 # print(profiles_settings.can_visible('USERS', user_profile), ' ', user_profile)
         with splitter.after:
             with ui.tab_panels(tabs, value=common).props('vertical').classes('w-full h-full'):
-                with ui.tab_panel(common):
+                # h-full — чтобы содержимое «Главной» могло прижиматься к низу страницы
+                with ui.tab_panel(common).classes('h-full'):
                     common_info(user_id, conn)
                 with ui.tab_panel(rates) as rates_panel:
                     ui.label('Тарифы').classes('text-h4')

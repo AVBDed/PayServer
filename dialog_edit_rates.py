@@ -48,7 +48,7 @@ def _load_data_by_id(connection, row_id):
     cur = connection.cursor()
     try:
         cur.execute("""
-            SELECT ID, CREATEDATE, RATES_ID, RATES_SORT_ID, AMOUNT, COMMENT
+            SELECT ID, CREATEDATE, RATES_ID, RATES_SORT_ID, AMOUNT, CO_FINANCING, COMMENT
             FROM RATES
             WHERE ID = ?
         """, [row_id])
@@ -61,7 +61,8 @@ def _load_data_by_id(connection, row_id):
             'RATES_ID'      : record[2],
             'RATES_SORT_ID' : record[3],
             'RATE_SUM'      : record[4],
-            'COMMENT'       : record[5],
+            'CO_FINANCING'  : record[5],
+            'COMMENT'       : record[6],
         }
     finally:
         cur.close()
@@ -76,6 +77,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
 
     initial_date = control_transform.to_date(data.get('DATA_OF'))
     initial_rate_sum = control_transform.to_decimal_str(data.get('RATE_SUM'))
+    initial_sum_co_financing = control_transform.to_decimal_str(data.get('CO_FINANCING'))
 
     with ui.dialog() as dialog, ui.card().classes('w-[600px]'):
         state = {'closed': False}
@@ -127,6 +129,13 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                     validation={'Некорректное число': lambda v: control_transform.is_decimal(v)},
                 ).classes('flex-1')
 
+            with ui.row().classes('w-full items-center'):
+                ui.label('Сумма').classes('w-32 text-caption text-grey-8')
+                sum_co_financing_input = ui.input(
+                    value=initial_sum_co_financing,
+                    validation={'Некорректное число': lambda v: control_transform.is_decimal(v)},
+                ).classes('flex-1')
+
             with ui.row().classes('w-full items-start'):
                 ui.label('Комментарий').classes('w-32 text-caption text-grey-8 q-pt-sm')
                 comment_input = ui.textarea(
@@ -153,6 +162,7 @@ def _build_edit_dialog(connection, data, rates_dict, rate_sort_dict, on_close=No
                         'RATES_ID':      rates_select.value,
                         'RATES_SORT_ID': rates_sort_select.value,
                         'RATE_SUM':      rate_sum_input.value,
+                        'CO_FINANCING' : sum_co_financing_input.value,
                         'COMMENT':       comment_input.value,
                     },
                     as_new=bool(save_as_new.value),
@@ -184,6 +194,11 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
         ui.notify('сумма должна быть больше нуля', type='negative')
         return
 
+    _sum_co_financing = control_transform.to_decimal_or_none(values['CO_FINANCING'])
+    if (rate_sum<0):
+        ui.notify('софинансирование должно быть больше или равно нулю', type='negative')
+        return
+
     if values['RATES_ID'] is None:
         ui.notify('Не выбран тариф (RATES)', type='negative')
         return
@@ -198,13 +213,14 @@ def _save_rate(connection, row_id, values, as_new=False, finish=None):
     cur = connection.cursor()
     try:
         cur.execute(
-            "SELECT RES_CODE FROM SAVE_RATE(?, ?, ?, ?, ?, ?, ?, ?)",
+            "SELECT RES_CODE FROM SAVE_RATE(?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 row_id,
                 date_val,
                 values['RATES_ID'],
                 values['RATES_SORT_ID'],
                 rate_sum,
+                _sum_co_financing,
                 values['COMMENT'] or None,
                 is_new_flag,
                 employees.employees().get_autorized_user(),
