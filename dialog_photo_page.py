@@ -3,6 +3,7 @@ import datetime
 import employees
 import control_transform
 from dict_utils import _load_dict
+from dict_utils import get_relation_of_sort
 
 # ---------------------------------------------------------------------------
 # Имена справочников — при необходимости поменяйте под вашу схему
@@ -143,11 +144,29 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
 
             with ui.row().classes('w-full items-center'):
                 ui.label('Вид').classes('w-32 text-caption text-grey-8')
+
+                def on_sort_service_change(e):
+                    """Выбран/изменён вид: подтягиваем сумму в поле «Сумма»
+                    и предупреждаем, что данные изменены."""
+                    if e.value is None:
+                        return
+                    try:
+                        # e.value — текущее выбранное значение справочника SORT_SERVICE
+                        new_value = get_relation_of_sort(connection, e.value)
+                    except Exception as ex:
+                        ui.notify(f'Ошибка получения софинансирования: {ex}', type='negative')
+                        return
+                    # amount_input создаётся ниже в этом же диалоге, но к моменту
+                    # вызова обработчика поле уже существует (замыкание по функции)
+                    amount_input.value = control_transform.to_decimal_str(new_value)
+                    ui.notify('данные изменены!', type='warning')
+
                 sort_service_select = ui.select(
                     options=sort_service_options,
                     value=(data.get('SORTSERVICE_ID')
                            if data.get('SORTSERVICE_ID') is not None else next(iter(sort_service_options))),
                     with_input=True,
+                    on_change=on_sort_service_change,
                 ).classes('flex-1')
 
             with ui.row().classes('w-full items-start'):

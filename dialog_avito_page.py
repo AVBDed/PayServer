@@ -3,7 +3,8 @@ import datetime
 import employees
 import control_transform
 from dict_utils import _load_dict
-import profiles_settings
+from dict_utils import get_relation_of_sort
+# import profiles_settings
 
 # ---------------------------------------------------------------------------
 # Имена справочников — при необходимости поменяйте под вашу схему
@@ -157,11 +158,23 @@ def _build_edit_dialog(connection, data, employees_dict, status_pay_dict, sort_s
 
             with ui.row().classes('w-full items-center'):
                 ui.label('Вид').classes('w-32 text-caption text-grey-8')
+
+                def on_sort_service_change(e):
+                    if e.value is None:
+                        return
+                    try:
+                        new_value = get_relation_of_sort(connection, e.value)
+                    except Exception as ex:
+                        ui.notify(f'Ошибка получения суммы софинансирования: {ex}', type='negative')
+                        return
+                    amount_input.value = control_transform.to_decimal_str(new_value)
+
                 sort_service_select = ui.select(
                     options=sort_service_options,
                     value=(data.get('SORT_SERVICE_ID')
                            if data.get('SORT_SERVICE_ID') is not None else next(iter(sort_service_options))),
                     with_input=True,
+                    on_change=on_sort_service_change,
                 ).props('dense hide-bottom-space').classes('flex-1')
 
             with ui.row().classes('w-full items-center'):
